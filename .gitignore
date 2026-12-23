@@ -29,3 +29,8 @@ wgcf*
 wireproxy*
 *.log
 .env
+
+wgcf*
+wireproxy*
+*.log
+.env
