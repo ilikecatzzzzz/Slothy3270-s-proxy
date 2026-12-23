@@ -513,7 +513,7 @@ function applyScramjetProtocolKeys(source, protocolKeys) {
 }
 
 const BAREMUX_STRING_DEFAULTS = ["bare-mux-worker-", "bare-mux-worker", "bare-mux-remote", "bare-mux-path", "bare-mux", "baremuxinit"];
-const BAREMUX_STRING_COUNTS = { "uv.bundle": 14, "uv.client": 17, "uv.handler": 1, "sj.all": 19, baremux: 17, "baremux.worker": 4 };
+const BAREMUX_STRING_COUNTS = { "uv.bundle": 14, "uv.client": 17, "uv.handler": 1, "sj.all": 19, baremux: 16, "baremux.worker": 4 };
 
 function createBaremuxStrings() {
   const token = randomBytes(4).toString("hex");
@@ -826,7 +826,7 @@ function applyUltravioletRename(source, name) {
 // File-local, but renameGlobals:false leaves top level worker declarations alone. Scoped to
 // sw.js only, because a bare uv token also occurs in uv.bundle.js as a regex flag pair. The
 // lookbehind rejects the dot and slash forms so paths and property access cannot be hit.
-const SW_LOCAL_COUNTS = { uv: 2, sj: 5 };
+const SW_LOCAL_COUNTS = { uv: 3, sj: 7 };
 const swLocalPattern = name => new RegExp(`(?<![\\w$./"'\`-])${name}(?![\\w$])`, "g");
 
 const TOP_LEVEL_RENAME_COUNTS = {
@@ -976,7 +976,7 @@ function applyTabAttr(source, attr) {
 // fixed rather than per build.
 const PROXY_CHOICE_VALUES = { uv: "k3d", sj: "w9p" };
 const PROXY_CHOICE_LITERAL = /(["'`])(uv|sj)\1/g;
-const PROXY_CHOICE_COUNTS = { js: 9, html: 2 };
+const PROXY_CHOICE_COUNTS = { js: 11, html: 4 };
 
 function applyProxyChoiceValues(source) {
   let count = 0;
@@ -2465,7 +2465,7 @@ async function build() {
         if (basename === "settings.js") output = applyActiveScramjetName(output, scramjetStrings.idb);
         if (basename === "search.js") {
           const wispKeyed = output.split("[{ wisp }]").length - 1;
-          if (wispKeyed !== 2) throw new CodecPatchError(`search.js: expected 2 "[{ wisp }]" transports, found ${wispKeyed}. Upstream changed.`);
+          if (wispKeyed !== 1) throw new CodecPatchError(`search.js: expected 1 "[{ wisp }]" transport, found ${wispKeyed}. Upstream changed.`);
           output = output.replaceAll("[{ wisp }]", '[Object.fromEntries([["wisp", wisp]])]');
           output = STATIC_HOST ? (NETLIFY_WISP_COUNT ? applyBuiltWisp(output, NETLIFY_WISP) : output) : applyWispPath(output, wispPath);
           if (STATIC_HOST) output = patchOrFail(output, /const SERVER_FILTER = true;/, "const SERVER_FILTER = false;", "search.js server filter switch");
