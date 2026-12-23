@@ -22,5 +22,5 @@ test("prefers localStorage wisp_url and falls back to the configured default", a
 
   assert.equal(await getWispUrl({ stored: "wss://remote.example/wisp/", custom: "wss://settings.example/wisp/" }), "wss://remote.example/wisp/");
   assert.equal(await getWispUrl({ custom: "wss://settings.example/wisp/" }), "wss://settings.example/wisp/");
-  assert.equal(await getWispUrl(), "wss://localhost:8080/wisp/");
+  assert.equal(await getWispUrl(), "wss://YOUR_WISP_DOMAIN/wisp/");
 });

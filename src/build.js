@@ -120,6 +120,12 @@ function buildRedirects(pageRoutes) {
   // Cloudflare Pages cannot proxy the GitHub game stores
   const rules = PLATFORM === "cloudflare-pages" ? [] : Object.entries(ghGamesProxies()).map(([prefix, target]) => [`${prefix}*`, `${target}:splat`, "200"]);
   const tokenFile = token => `${token}.html`;
+  rules.push(
+    ...Object.entries(pageRoutes).flatMap(([route, token]) => [
+      [route, tokenFile(token), "200"],
+      [`${route}.html`, tokenFile(token), "200"],
+    ]),
+  );
   rules.push(["/", tokenFile(pageRoutes["/home"]), "200"]);
   rules.push(["/play.html", tokenFile(pageRoutes["/games"]), "200"], ["/.runtime/*", "/404.html", "404!"]);
   return `${rules.map(rule => rule.join(" ")).join("\n")}\n`;

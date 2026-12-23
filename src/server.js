@@ -35,7 +35,17 @@ const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
 const REVALIDATE_CACHE = "no-cache";
 const cacheEnabled = config.cache?.enabled === true;
 
-const pageFiles = new Map(routes.map(route => [vendorMap?.routes?.[route.path] || route.path, route.file]));
+const pageFiles = new Map(
+  routes.flatMap(({ path: routePath, file }) => {
+    const canonicalRoute = routePath === "/" ? "/home" : routePath === "/play.html" ? "/games" : routePath;
+    const pageRoute = vendorMap?.routes?.[canonicalRoute];
+    const pageFile = vendorMap?.netlify && pageRoute ? `${pageRoute.slice(1)}.html` : file;
+    const aliases = [routePath];
+    if (routePath !== "/" && !routePath.endsWith(".html")) aliases.push(`${routePath}.html`);
+    if (pageRoute) aliases.push(pageRoute);
+    return aliases.map(alias => [alias, pageFile]);
+  }),
+);
 
 function projectRoot() {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -83,30 +93,42 @@ async function startNodeServer() {
     console.log(chalk.yellow("dist/ exists but has no .runtime/vendor-map.cjs, run `pnpm build`. Falling back to static/."));
   }
 
-  const server = http.createServer();
   const app = express();
 
-  function resolvePort() {
+  function resolvePort(options, environment, defaultPort) {
     const args = process.argv.slice(2);
-    let flag = null;
+    let value;
+    let provided = false;
 
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
-      if (arg === "--port" || arg === "-p") flag = args[i + 1];
-      else if (arg.startsWith("--port=")) flag = arg.slice("--port=".length);
-      else continue;
-
-      if (!/^\d+$/.test(flag ?? "") || Number(flag) < 1 || Number(flag) > 65535) {
-        console.log(chalk.red(`Invalid port ${JSON.stringify(flag ?? null)}, expected 1-65535.`));
-        process.exit(1);
+      for (const option of options) {
+        if (arg === option) {
+          value = args[i + 1];
+          provided = true;
+          break;
+        }
+        if (arg.startsWith(`${option}=`)) {
+          value = arg.slice(option.length + 1);
+          provided = true;
+          break;
+        }
       }
-      break;
+      if (provided) break;
     }
 
-    return flag ? Number(flag) : process.env.PORT || 8080;
+    value ??= process.env[environment] ?? defaultPort;
+    if (!/^\d+$/.test(String(value)) || Number(value) < 1 || Number(value) > 65535) {
+      console.log(chalk.red(`Invalid ${environment} ${JSON.stringify(value)}, expected 1-65535.`));
+      process.exit(1);
+    }
+
+    return Number(value);
   }
 
-  const PORT = resolvePort();
+  const PORT = resolvePort(["--port", "-p"], "PORT", 8080);
+  const SECOND_PORT = resolvePort(["--second-port"], "SECOND_PORT", 8081);
+  if (PORT === SECOND_PORT) throw new Error("PORT and SECOND_PORT must be different.");
 
   wisp.options.allow_loopback_ips = false;
   wisp.options.allow_private_ips = false;
@@ -232,23 +254,22 @@ async function startNodeServer() {
     res.status(500).sendFile(path.join(SERVE_DIR, "404.html"));
   });
 
-  server.on("request", (req, res) => {
-    app(req, res);
-  });
-
-  server.on("upgrade", (req, socket, head) => {
+  const handleUpgrade = (req, socket, head) => {
     if (NETLIFY) return socket.destroy();
     if (masqr && masqr.isGated(req) && !masqr.isAuthorized(req)) return socket.destroy();
     if (new URL(req.url, "http://localhost").pathname !== WISP_PATH) return socket.destroy();
     stripUntrustedProxyHeaders(req.headers);
     wisp.routeRequest(req, socket, head, outboundProxy ? { TCPSocket: outboundProxy.TCPSocket } : undefined);
-  });
+  };
 
-  server.on("listening", () => {
-    console.log(chalk.green(`🌍 Server is running on http://localhost:${PORT}`));
-  });
-
-  server.listen({ port: PORT });
+  for (const port of [PORT, SECOND_PORT]) {
+    const server = http.createServer((req, res) => app(req, res));
+    server.on("upgrade", handleUpgrade);
+    server.on("listening", () => {
+      console.log(chalk.green(`🌍 Server is running on http://localhost:${port}`));
+    });
+    server.listen({ port });
+  }
 }
 
 const WORKER_NO_MIME_EXTS = new Set([".unityweb"]);

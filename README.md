@@ -146,6 +146,8 @@ As of January 1st, 2024, Replit is [no longer free](https://blog.replit.com/host
 > [!NOTE]
 > If you're setting the port below 1023, then you must run `sudo PORT=1023`
 
+The server listens on ports `8080` and `8081` by default. In Codespaces, forward both ports if you want to use both URLs. Set `PORT` and `SECOND_PORT` to choose different ports.
+
 1. Create a GitHub account if you haven't already.
 2. Click "Code" (green button) and then "Create Codespace on main."
 3. In the terminal at the bottom, paste `pnpm i && pnpm start`.
@@ -158,8 +160,8 @@ As of January 1st, 2024, Replit is [no longer free](https://blog.replit.com/host
 
 ### Solution for if there is no popup.
 
-1. Run `pnpm i`, and before `pnpm start`, prepend `PORT=8080`, replacing 8080 with another port. For example, `PORT=6969 pnpm start`.
-2. If this does not work then you can prepend `$env:PORT=8080;`, replacing 8080 with another port. For example, `$env:PORT=6969; pnpm start`
+1. Run `pnpm i`, and before `pnpm start`, set both `PORT` and `SECOND_PORT`. For example, `PORT=6969 SECOND_PORT=6970 pnpm start`.
+2. In PowerShell, use `$env:PORT=6969; $env:SECOND_PORT=6970; pnpm start`.
 3. Go to the ports tab, Click Forward A Port, And type the port number.
 4. Right-click Visibility and set Port Visibility to Public.
 
