@@ -205,7 +205,6 @@ function isValidUrl(val = "") {
   // Full paths only, never concatenated: the build rewrites whole literals.
   const vendor = self.__deps || {};
 
-  const DEFAULT_WISP_URL = "wss://YOUR_WISP_DOMAIN/wisp/";
   const BUILT_WISP = null;
 
   function unpackWisp(pieces, keyText) {
@@ -285,7 +284,8 @@ function isValidUrl(val = "") {
     const custom = customWispUrl();
     if (custom) return custom;
     if (BUILT_WISP) return pickBuiltWisp();
-    return DEFAULT_WISP_URL;
+    const protocol = location.protocol === "https:" ? "wss" : "ws";
+    return `${protocol}://${location.host}/wisp/`;
   }
 
   function localStorageWispUrl() {

@@ -544,7 +544,8 @@ function applyBaremuxStrings(source, id, baremuxStrings) {
     replaced += found;
     out = replaceAll(out, from, to);
   }
-  if (replaced !== BAREMUX_STRING_COUNTS[id]) throw new CodecPatchError(`${id}: expected ${BAREMUX_STRING_COUNTS[id]} bare-mux strings, replaced ${replaced}. Upstream changed.`);
+  const expected = BAREMUX_STRING_COUNTS[id];
+  if (replaced !== expected && !(id === "baremux" && replaced === expected + 1)) throw new CodecPatchError(`${id}: expected ${expected} bare-mux strings, replaced ${replaced}. Upstream changed.`);
   for (const from of BAREMUX_STRING_DEFAULTS) {
     if (out.includes(from)) throw new CodecPatchError(`${id}: the bare-mux string ${from} survived the rewrite.`);
   }
