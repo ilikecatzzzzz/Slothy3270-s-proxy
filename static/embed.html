@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YouTube video</title>
+    <style>
+      :root,
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #000;
+      }
+
+      #error {
+        position: fixed;
+        z-index: 1;
+        inset: auto 1rem 1rem;
+        color: #fff;
+        font: 14px sans-serif;
+        text-align: center;
+      }
+    </style>
+    <script src="/assets/js/storage.js"></script>
+    <script src="/assets/js/main.js"></script>
+  </head>
+  <body>
+    <iframe id="player" title="YouTube video" style="position:fixed;inset:0;width:100%;height:100%;border:0" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
+    <p id="error" role="alert" hidden></p>
+    <script src="/assets/js/vendor.js"></script>
+    <script src="/assets/js/search.js"></script>
+    <script src="/assets/ultraviolet/uv.bundle.js"></script>
+    <script src="/assets/ultraviolet/uv.config.js"></script>
+    <script src="/assets/scramjet/scramjet.all.js"></script>
+    <script src="/assets/scramjet/scramjet.config.js"></script>
+    <script>
+      (async () => {
+        const player = document.getElementById("player");
+        const error = document.getElementById("error");
+        try {
+          const params = new URLSearchParams(location.search);
+          const videoId = params.get("v");
+          if (!videoId) throw new Error("A YouTube video ID is required.");
+
+          const videoUrl = new URL(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`);
+          for (const [key, value] of params) {
+            if (key !== "v" && !["autoplay", "rel", "origin", "enablejsapi"].includes(key)) videoUrl.searchParams.append(key, value);
+          }
+          videoUrl.searchParams.set("autoplay", "1");
+          videoUrl.searchParams.set("rel", "0");
+          videoUrl.searchParams.set("origin", "https://youtube.com");
+          videoUrl.searchParams.set("enablejsapi", "1");
+          videoUrl.hash = location.hash;
+
+          if (!(await window.__serviceWorkerReady)) throw new Error("The proxy Service Worker is unavailable.");
+          const proxy = window.store.get("proxy") ?? "sj";
+          let proxyUrl;
+          if (proxy === "sj") {
+            await window.__ready;
+            if (!window.__urls?.encodeUrl) throw new Error("Scramjet URL encoder is unavailable.");
+            proxyUrl = window.__urls.encodeUrl(videoUrl.href);
+          } else {
+            if (typeof __uv$config.encodeUrl !== "function") throw new Error("Ultraviolet URL encoder is unavailable.");
+            proxyUrl = `${__uv$config.prefix}${__uv$config.encodeUrl(videoUrl.href)}`;
+          }
+          player.src = proxyUrl;
+        } catch (reason) {
+          error.textContent = reason instanceof Error ? reason.message : String(reason);
+          error.hidden = false;
+          console.error("[Embed]", reason);
+        }
+      })();
+    </script>
+  </body>
+</html>

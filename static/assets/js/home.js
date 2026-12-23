@@ -49,42 +49,31 @@ if (!inFrame && !navigator.userAgent.includes("Firefox") && store.get("ab") === 
     doc.head.appendChild(script);
     doc.body.appendChild(iframe);
 
-    const pLink = reconstructNavigationUrl(store.get("pLink")) ?? getRandomUrl();
-    cloakHost.location.replace(pLink);
+    cloakHost.location.replace(getRandomUrl());
   }
 }
 
-const SplashT = [
-  "Over 8 Million Users since 2023",
-  "Fastest growing proxy server",
-  "Made by xBubbo",
-  "Check out discord.gg/interstellar :)",
-  "Thanks for using the site",
-  "Follow us on Tiktok (@useinterstellar)",
-  "Subscribe to us on YouTube (@unblocking)",
-  "Subscribe to my Youtube (@xbubbo)",
-  "Check out the settings page",
-  "Check out our Patreon (https://www.patreon.com/gointerstellar)",
-];
-
-let SplashI = Math.floor(Math.random() * SplashT.length);
+const splashUrl = "youtube.com/@sloth-cat-vr";
 const SplashE = document.getElementById("splash");
 
-const laceSplash = window.laceTitle ? s => window.laceTitle(s, false) : s => s;
 function paintSplash() {
-  SplashE.innerText = laceSplash(SplashT[SplashI]);
-}
-
-function cycleSplash() {
-  SplashI = (SplashI + 1) % SplashT.length;
-  paintSplash();
-  SplashE.style.animation = "none";
-  void SplashE.offsetWidth;
-  SplashE.style.animation = "";
+  const link = document.createElement("a");
+  link.className = "splash-link";
+  link.href = `https://${splashUrl}`;
+  link.textContent = splashUrl;
+  link.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    const input = document.getElementById("input");
+    const form = document.getElementById("search-form");
+    if (!input || !form) return;
+    input.value = splashUrl;
+    form.requestSubmit();
+  });
+  SplashE.replaceChildren(link);
 }
 
 paintSplash();
-SplashE.addEventListener("click", cycleSplash);
 
 function getRandomUrl() {
   const randomUrls = [
@@ -109,42 +98,179 @@ function randRange(min, max) {
   return Math.floor(Math.random() * (max - min) + min);
 }
 
-function openHomeAboutBlank() {
-  if (navigator.userAgent.includes("Firefox")) {
-    return;
+const SHORTCUTS_KEY = "homeShortcuts";
+const DEFAULT_SHORTCUTS = ["https://google.com/", "https://youtube.com/", "https://classroom.google.com/", "https://drive.google.com/", "https://kahoot.it/", "https://blooket.com/", "https://wikipedia.org/", "https://khanacademy.org/"];
+const LOCAL_SHORTCUT_ICONS = {
+  "google.com": "/assets/media/favicon/google.png",
+  "classroom.google.com": "/assets/media/favicon/classroom.png",
+  "drive.google.com": "/assets/media/favicon/drive.png",
+  "wikipedia.org": "/assets/media/favicon/wikipedia.png",
+  "khanacademy.org": "/assets/media/favicon/khan.png",
+};
+const shortcutGrid = document.getElementById("shortcut-grid");
+const shortcutDialog = document.getElementById("shortcut-dialog");
+const shortcutForm = document.getElementById("shortcut-form");
+const shortcutUrlInput = document.getElementById("shortcut-url");
+const shortcutError = document.getElementById("shortcut-error");
+const shortcuts = loadShortcuts();
+
+function normalizeShortcutUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const rawUrl = value.trim();
+  const candidate = /^[a-z][a-z\d+.-]*:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+  try {
+    const url = new URL(candidate);
+    if (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password) return null;
+    return url.href;
+  } catch {
+    return null;
   }
-
-  const popup = open("about:blank", "_blank");
-  if (!popup || popup.closed) {
-    alert("Window blocked. Please allow popups for this site.");
-    return;
-  }
-
-  const doc = popup.document;
-  const iframe = doc.createElement("iframe");
-  const link = doc.createElement("link");
-  const script = doc.createElement("script");
-  doc.title = (window.laceTitle || (s => s))(store.get("name") || "My Drive - Google Drive");
-  link.rel = "icon";
-  link.href = absoluteUrl(store.get("icon") || "https://ssl.gstatic.com/docs/doclist/images/drive_2022q3_32dp.png");
-  iframe.src = cloakHost.location.href;
-  Object.assign(iframe.style, { position: "fixed", inset: "0", border: "none", outline: "none", width: "100%", height: "100%" });
-  script.textContent = "window.onbeforeunload = event => { const message = 'Leave Site?'; (event || window.event).returnValue = message; return message; };";
-  doc.head.append(link, script);
-  doc.body.appendChild(iframe);
-
-  const panicLink = reconstructNavigationUrl(store.get("pLink")) ?? getRandomUrl();
-  cloakHost.location.replace(panicLink);
 }
 
-document.getElementById("about-blank-button").addEventListener("click", openHomeAboutBlank);
+function loadShortcuts() {
+  const saved = store.get(SHORTCUTS_KEY);
+  if (saved === null) return [...DEFAULT_SHORTCUTS];
+  try {
+    const parsed = JSON.parse(saved);
+    if (!Array.isArray(parsed)) throw new TypeError("Saved shortcuts must be an array.");
+    const validShortcuts = parsed.map(normalizeShortcutUrl).filter(Boolean);
+    if (validShortcuts.length !== parsed.length) console.warn("Some saved shortcuts were invalid and have been skipped.");
+    return validShortcuts;
+  } catch (error) {
+    console.error("Could not load saved home shortcuts:", error);
+    return [...DEFAULT_SHORTCUTS];
+  }
+}
+
+function saveShortcuts() {
+  store.set(SHORTCUTS_KEY, JSON.stringify(shortcuts));
+}
+
+function shortcutIconCandidates(url) {
+  const parsed = new URL(url);
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  const localIcon = LOCAL_SHORTCUT_ICONS[host];
+  if (localIcon) return [localIcon];
+  return ["favicon.ico", "favicon.png", "apple-touch-icon.png"].map(path => new URL(path, parsed.origin).href);
+}
+
+function renderShortcuts() {
+  shortcutGrid.replaceChildren();
+  shortcuts.forEach((url, index) => {
+    const parsedUrl = new URL(url);
+    const name = parsedUrl.hostname.replace(/^www\./i, "");
+    const item = document.createElement("div");
+    item.className = "shortcut-item";
+
+    const link = document.createElement("a");
+    link.className = "shortcut-circle";
+    link.href = url;
+    link.title = name;
+    link.setAttribute("aria-label", `Open ${name}`);
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      const input = document.getElementById("input");
+      const form = document.getElementById("search-form");
+      if (!input || !form) return;
+      input.value = url;
+      form.requestSubmit();
+    });
+
+    const logo = document.createElement("span");
+    logo.className = "shortcut-logo";
+    const image = document.createElement("img");
+    image.alt = "";
+    const fallback = document.createElement("span");
+    fallback.className = "shortcut-fallback";
+    fallback.textContent = name.charAt(0).toUpperCase();
+    fallback.hidden = true;
+    const iconCandidates = shortcutIconCandidates(url);
+    let iconIndex = 0;
+    image.addEventListener("error", () => {
+      iconIndex += 1;
+      if (iconIndex < iconCandidates.length) {
+        image.src = iconCandidates[iconIndex];
+      } else {
+        image.hidden = true;
+        fallback.hidden = false;
+      }
+    });
+    image.src = iconCandidates[0];
+    logo.append(image, fallback);
+    link.appendChild(logo);
+
+    const removeButton = document.createElement("button");
+    removeButton.className = "shortcut-delete";
+    removeButton.type = "button";
+    removeButton.textContent = "×";
+    removeButton.title = `Remove ${name}`;
+    removeButton.setAttribute("aria-label", `Remove ${name} shortcut`);
+    removeButton.addEventListener("click", () => {
+      shortcuts.splice(index, 1);
+      saveShortcuts();
+      renderShortcuts();
+    });
+
+    item.append(link, removeButton);
+    shortcutGrid.appendChild(item);
+  });
+
+  const addItem = document.createElement("div");
+  addItem.className = "shortcut-item";
+  const addButton = document.createElement("button");
+  addButton.className = "shortcut-circle shortcut-add";
+  addButton.type = "button";
+  addButton.textContent = "+";
+  addButton.title = "Add a shortcut";
+  addButton.setAttribute("aria-label", "Add a shortcut");
+  addButton.addEventListener("click", () => {
+    shortcutError.hidden = true;
+    shortcutUrlInput.value = "";
+    shortcutDialog.showModal();
+    shortcutUrlInput.focus();
+  });
+  addItem.appendChild(addButton);
+  shortcutGrid.appendChild(addItem);
+}
+
+shortcutForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const url = normalizeShortcutUrl(shortcutUrlInput.value);
+  if (!url) {
+    shortcutError.textContent = "Enter a valid website URL using http or https.";
+    shortcutError.hidden = false;
+    shortcutUrlInput.focus();
+    return;
+  }
+  if (shortcuts.includes(url)) {
+    shortcutError.textContent = "That shortcut is already on the home page.";
+    shortcutError.hidden = false;
+    shortcutUrlInput.focus();
+    return;
+  }
+  shortcuts.push(url);
+  saveShortcuts();
+  renderShortcuts();
+  shortcutDialog.close();
+});
+
+document.getElementById("shortcut-cancel").addEventListener("click", () => shortcutDialog.close());
+shortcutDialog.addEventListener("click", event => {
+  if (event.target === shortcutDialog) shortcutDialog.close();
+});
+
+renderShortcuts();
+
+document.getElementById("new-tab-button").addEventListener("click", () => {
+  if (window.frameElement?.parentElement?.id === "frame-container") {
+    window.open();
+    return;
+  }
+  window.location.href = "/tabs";
+});
 
 (function buildHeading() {
   const heading = document.querySelector("h1.title");
   if (!heading) return;
-  const codes = [73, 110, 116, 101, 114, 115, 116, 101, 108, 108, 97, 114];
-  const twins = { 116: "т", 101: "е", 115: "ѕ", 97: "а", 73: "І" };
-  let text = "";
-  for (const code of codes) text += twins[code] && Math.random() < 0.4 ? twins[code] : String.fromCharCode(code);
-  heading.textContent = text;
+  heading.textContent = "Slothy3270's proxy";
 })();

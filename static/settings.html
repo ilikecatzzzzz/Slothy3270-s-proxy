@@ -18,146 +18,9 @@
 </head>
 
 <body>
-  <div class="nav-bar"></div>
   <div class="main">
     <div class="settings-shell">
       <div class="settings-content">
-        <section class="settings-card settings-group">
-          <h2 class="settings-group-title">Cloaking</h2>
-            <div class="settings-item">
-              <div class="settings-item-info">
-                <h3>&#84;&#97;&#98;&#32;&#67;&#108;&#111;&#97;&#107;&#101;&#114;</h3>
-                <p>Change the title and icon of the page.</p>
-              </div>
-              <div class="settings-item-control">
-                <select id="cloak-dropdown">
-                  <option value="Thesaurus">Default</option>
-                  <option value="custom">Custom</option>
-                  <option value="Big Ideas Math">Big Ideas Math</option>
-                  <option value="Big Ideas Math Assignment Player">Big Ideas Math Assignment Player</option>
-                  <option value="Britannica">Britannica</option>
-                  <option value="Canvas">Canvas</option>
-                  <option value="ClassLink Login">ClassLink Login</option>
-                  <option value="Clever">Clever</option>
-                  <option value="CodeHS">CodeHS</option>
-                  <option value="DeltaMath">DeltaMath</option>
-                  <option value="Dictionary">Dictionary.com</option>
-                  <option value="Ducksters">Ducksters</option>
-                  <option value="Edpuzzle">Edpuzzle</option>
-                  <option value="Gmail">Gmail</option>
-                  <option value="GoGuardian Admin Restricted">GoGuardian Admin Block</option>
-                  <option value="GoGuardian Teacher Block">GoGuardian Teacher Block</option>
-                  <option value="Google">Google</option>
-                  <option value="Classroom">Google Classroom</option>
-                  <option value="Google Docs">Google Docs</option>
-                  <option value="Drive">Google Drive</option>
-                  <option value="Google Forms Locked Mode">Google Forms - Locked Mode</option>
-                  <option value="Google Meet">Google Meet</option>
-                  <option value="Google Slides">Google Slides</option>
-                  <option value="i-Ready Learning Games">i-Ready Learning Games</option>
-                  <option value="i-Ready Math">i-Ready Math</option>
-                  <option value="i-Ready Reading">i-Ready Reading</option>
-                  <option value="Campus">Infinite Campus</option>
-                  <option value="IXL">IXL</option>
-                  <option value="Kami">Kami</option>
-                  <option value="Khan">Khan Academy</option>
-                  <option value="LinkIt">LinkIt!</option>
-                  <option value="Minga">Minga</option>
-                  <option value="Naviance">Naviance Student</option>
-                  <option value="Nearpod">Nearpod</option>
-                  <option value="Newsela Assignments">Newsela Assignments</option>
-                  <option value="Newsela Binder">Newsela Binder</option>
-                  <option value="Newsela Home">Newsela Home</option>
-                  <option value="NoRedInk Home">NoRedInk Home</option>
-                  <option value="PBS Learning Media">PBS Learning Media</option>
-                  <option value="PBS Learning Media Student Home">PBS Learning Media Student Home</option>
-                  <option value="PowerSchool Attendance">PowerSchool Attendance</option>
-                  <option value="PowerSchool Grades and Attendance">PowerSchool Grades and Attendance</option>
-                  <option value="PowerSchool Sign In">PowerSchool Sign In</option>
-                  <option value="PowerSchool Standards Grades">PowerSchool Standards Grades</option>
-                  <option value="PowerSchool Teacher Comments">PowerSchool Teacher Comments</option>
-                  <option value="Quizlet Home">Quizlet Home</option>
-                  <option value="Savvas Realize">Savvas Realize</option>
-                  <option value="Schoology">Schoology</option>
-                  <option value="SmartPass">SmartPass</option>
-                  <option value="StudentVUE">StudentVUE</option>
-                  <option value="Thesaurus">Thesaurus.com</option>
-                  <option value="Wikipedia">Wikipedia</option>
-                  <option value="World Book Online - Student">World Book Online (Student)</option>
-                  <option value="World Book Online - Super Home">World Book Online (Super Home)</option>
-                  <option value="World Book Online - Timelines">World Book Online (Timelines)</option>
-                  <option value="World History Encyclopedia">World History Encyclopedia</option>
-                </select>
-                <div id="custom-cloak-row" style="display:none;">
-                  <input class="key-form" type="text" id="custom-cloak-name" placeholder="Custom tab name (optional)" />
-                  <input class="key-form" type="text" id="custom-cloak-icon" placeholder="Custom icon URL (optional)" />
-                </div>
-              </div>
-            </div>
-            <div class="settings-item">
-              <div class="settings-item-info">
-                <h3>Panic Key</h3>
-                <p>
-                  Open another site with ease. For multiple key strokes just add a comma. (A,B,C)
-                </p>
-              </div>
-              <div class="settings-item-control">
-                <input type="text" id="eventKeyInput" placeholder="Panic Keys (comma separated)" class="key-form" />
-                <select id="panic-link-dropdown">
-                  <option value="default">Default</option>
-                  <option value="custom">Custom</option>
-                  <option value="https://blooket.com">Blooket</option>
-                  <option value="https://clever.com">Clever</option>
-                  <option value="https://dictionary.com">Dictionary.com</option>
-                  <option value="https://edpuzzle.com">Edpuzzle</option>
-                  <option value="https://google.com">Google</option>
-                  <option value="https://classroom.google.com">Google Classroom</option>
-                  <option value="https://docs.google.com">Google Docs</option>
-                  <option value="https://drive.google.com">Google Drive</option>
-                  <option value="https://slides.google.com">Google Slides</option>
-                  <option value="https://kahoot.it">Kahoot</option>
-                  <option value="https://khanacademy.org">Khan Academy</option>
-                  <option value="https://www.nasa.gov">NASA</option>
-                  <option value="https://wikipedia.org">Wikipedia</option>
-                </select>
-                <div id="panic-link-custom-row" style="display:none;">
-                  <input class="key-form" placeholder="Panic Link" type="text" id="linkInput" value />
-                </div>
-              </div>
-            </div>
-            <div class="settings-item">
-              <div class="settings-item-info">
-                <h3>About:Blank</h3>
-                <p>
-                  Cloak the site in an about:blank page and toggle about:blank on
-                  startup (enabled by default)
-                </p>
-              </div>
-              <div class="settings-item-control">
-                <div id="ab-settings">
-                  <div id="ab-settings-container">
-                    <label class="switch">
-                      <input type="checkbox" id="ab-settings-switch" class="slider-checkbox" onchange="toggleAB()" />
-                      <span class="slider-round"></span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="settings-item">
-              <div class="settings-item-info">
-                <h3>Hide Page URLs in Browser</h3>
-                <p>Keep pages inside the site's shell so the address bar does not show each page's web address.</p>
-              </div>
-              <div class="settings-item-control">
-                <label class="switch">
-                  <input type="checkbox" id="shell-settings-switch" class="slider-checkbox" />
-                  <span class="slider-round"></span>
-                </label>
-              </div>
-            </div>
-        </section>
-
         <section class="settings-card settings-group">
           <h2 class="settings-group-title">Customization</h2>
             <div class="settings-item">
@@ -168,7 +31,8 @@
               <div class="settings-item-control">
                 <select id="theme-dropdown" class="dropdown">
                   <optgroup label="Dark">
-                    <option value="default">Default</option>
+                    <option value="pitchBlack">Pitch Black</option>
+                    <option value="starfield">Home Starfield</option>
                     <option value="black">Black</option>
                     <option value="midnight">Midnight</option>
                     <option value="tokyo">Tokyo Night</option>
@@ -396,14 +260,19 @@
               </div>
               <div class="settings-item-control">
                 <select title="engine" id="engine" onchange="changeEngine(this)">
-                  <option value="Brave">Brave (Default)</option>
+                  <option value="Google">Google (Default)</option>
+                  <option value="Brave">Brave</option>
                   <option value="Custom">Custom</option>
-                  <option value="Google">Google</option>
+                  <option value="DuckDuckGo">DuckDuckGo</option>
                   <option value="Bing">Bing</option>
+                  <option value="Yahoo">Yahoo</option>
                   <option value="Qwant">Qwant</option>
                   <option value="Startpage">Startpage</option>
                   <option value="SearchEncrypt">SearchEncrypt</option>
                   <option value="Ecosia">Ecosia</option>
+                  <option value="Mojeek">Mojeek</option>
+                  <option value="Kagi">Kagi</option>
+                  <option value="Swisscows">Swisscows</option>
                 </select>
                 <div id="engine-custom-row" style="display:none;">
                   <input class="key-form" type="text" id="engine-form" placeholder="Custom search URL" name="engine" />
@@ -481,13 +350,6 @@
                 <h3>Version</h3>
                 <p>Version: <span id="app-version">{{VERSION}}</span></p>
                 <p>Last Updated: <span id="last-updated">{{LAST_UPDATED}}</span></p>
-                <p>
-                  Questions? Join our
-                  <a href="https://discord.gg/interstellar">Discord community</a>,
-                  email us at
-                  <a href="mailto:hello@gointerstellar.app">hello@gointerstellar.app</a>, or
-                  <a href="https://docs.gointerstellar.app/faq">check our FAQ</a>!
-                </p>
             </div>
         </section>
 
@@ -534,6 +396,9 @@
               </div>
             </div>
         </section>
+        <div class="settings-footer">
+          <a class="key-button settings-close" href="/">Close Settings</a>
+        </div>
         </div>
     </div>
   </div>

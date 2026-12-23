@@ -96,94 +96,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  const eventKeyInput = document.getElementById("eventKeyInput");
-  const linkInput = document.getElementById("linkInput");
-  const panicLinkDropdown = document.getElementById("panic-link-dropdown");
-  const panicLinkCustomRow = document.getElementById("panic-link-custom-row");
-
-  eventKeyInput.value = store.get("eventKeyRaw") || "`";
-
-  function commitOnEnter(input, save) {
-    input.addEventListener("change", save);
-    input.addEventListener("keydown", event => {
-      if (event.key !== "Enter") return;
-      event.preventDefault();
-      save();
-      input.blur();
-    });
-  }
-
-  commitOnEnter(eventKeyInput, () => {
-    const raw = eventKeyInput.value;
-    store.set("eventKey", JSON.stringify(raw.split(",")));
-    store.set("eventKeyRaw", raw);
-  });
-
-  const panicPresets = Array.from(panicLinkDropdown.options)
-    .map(option => option.value)
-    .filter(value => value !== "default" && value !== "custom");
-  const storedPanicLink = store.get("pLink") || "";
-
-  if (!storedPanicLink) panicLinkDropdown.value = "default";
-  else if (panicPresets.includes(storedPanicLink)) panicLinkDropdown.value = storedPanicLink;
-  else {
-    panicLinkDropdown.value = "custom";
-    linkInput.value = storedPanicLink;
-  }
-
-  function syncPanicLinkRow() {
-    panicLinkCustomRow.style.display = panicLinkDropdown.value === "custom" ? "" : "none";
-  }
-
-  panicLinkDropdown.addEventListener("change", () => {
-    const choice = panicLinkDropdown.value;
-    syncPanicLinkRow();
-    if (choice === "default") store.remove("pLink");
-    else if (choice === "custom") savePanicLink();
-    else store.set("pLink", choice);
-  });
-
-  function savePanicLink() {
-    const value = linkInput.value.trim();
-    if (value) store.set("pLink", value);
-    else store.remove("pLink");
-  }
-
-  commitOnEnter(linkInput, savePanicLink);
-  syncPanicLinkRow();
-
-  const cloakDropdown = document.getElementById("cloak-dropdown");
-  const customCloakRow = document.getElementById("custom-cloak-row");
-  const customCloakName = document.getElementById("custom-cloak-name");
-  const customCloakIcon = document.getElementById("custom-cloak-icon");
-
-  function syncCustomCloakRow() {
-    customCloakRow.style.display = cloakDropdown.value === "custom" ? "" : "none";
-  }
-
-  cloakDropdown.value = store.get("selectedOption") || "Thesaurus";
-  cloakDropdown.addEventListener("change", () => handleDropdownChange(cloakDropdown));
-
-  customCloakName.value = store.get("CustomName") || "";
-  customCloakIcon.value = store.get("CustomIcon") || "";
-  customCloakName.addEventListener("change", applyCustomCloak);
-  customCloakIcon.addEventListener("change", applyCustomCloak);
-  syncCustomCloakRow();
-
-  if (store.get("ab") === "true") {
-    document.getElementById("ab-settings-switch").checked = true;
-  }
-
-  const shellSwitch = document.getElementById("shell-settings-switch");
-  shellSwitch.checked = store.get("shell") === "true";
-  shellSwitch.addEventListener("change", function () {
-    if (this.checked) store.set("shell", "true");
-    else store.remove("shell");
-    window.applyShell?.();
-  });
-
   const themeDropdown = document.getElementById("theme-dropdown");
-  themeDropdown.value = store.get("theme") || "default";
+  themeDropdown.value = store.get("theme") || "pitchBlack";
   themeDropdown.addEventListener("change", function () {
     themeChange(this);
   });
@@ -206,7 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const savedBg = store.get("backgroundImage");
   const legacyCustom = store.get("backgroundMode") === "custom";
-  const savedBgMode = legacyCustom ? "default" : store.get("backgroundMode") || "gradient";
+  const savedBgMode = legacyCustom ? "default" : store.get("backgroundMode") || "default";
   const storedImageMode = store.get("backgroundImageMode");
   const savedImageMode = legacyCustom || storedImageMode === "custom" ? "custom" : storedImageMode === "all" ? "all" : "none";
   const savedBlur = Math.max(0, Math.min(100, Number(store.get("backgroundBlur")) || 0));
@@ -221,9 +135,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function applyBackgroundImage() {
     const mode = store.get("backgroundImageMode");
+    const option = mode === "all" ? window.BACKGROUND_LIBRARY[store.get("backgroundKey")] : null;
+    const solid = option?.type === "solid";
     const url = mode === "custom" ? bgInput.value.trim() : mode === "all" ? backgroundUrlFor(store.get("backgroundKey")) : "";
     bgCustomRow.style.display = bgCustomRow.dataset.open === "true" ? "" : "none";
-    if (url) {
+    if (solid) {
+      delete document.body.dataset.customBackground;
+      document.body.style.removeProperty("--custom-background-image");
+      document.body.dataset.background = "solid";
+      delete document.body.dataset.gradient;
+    } else if (url) {
       document.body.dataset.customBackground = "true";
       document.body.style.setProperty("--custom-background-image", `url('${url}')`);
     } else {
@@ -244,17 +165,24 @@ document.addEventListener("DOMContentLoaded", () => {
       button.dataset.key = option.key;
       button.setAttribute("aria-label", "Use " + option.label + " background");
 
-      const preview = document.createElement("img");
+      const preview = document.createElement(option.type === "solid" ? "span" : "img");
       preview.className = "bg-option-preview";
-      preview.src = option.url;
-      preview.loading = "lazy";
-      preview.alt = "";
+      if (option.type === "solid") {
+        button.classList.add("bg-option-solid");
+        preview.style.backgroundColor = option.color;
+        preview.setAttribute("aria-hidden", "true");
+      } else {
+        preview.src = option.url;
+        preview.loading = "lazy";
+        preview.alt = "";
+      }
 
       const label = document.createElement("span");
       label.className = "bg-option-label";
       label.textContent = option.label;
 
-      button.append(preview, label);
+      button.appendChild(preview);
+      if (option.type !== "solid") button.appendChild(label);
       button.addEventListener("click", () => {
         bgCustomRow.dataset.open = "false";
         if (store.get("backgroundImageMode") === "all" && store.get("backgroundKey") === option.key) {
@@ -264,6 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
           store.set("backgroundKey", option.key);
           store.set("backgroundImageMode", "all");
         }
+        applyBackground();
         applyBackgroundImage();
       });
       bgGallery.appendChild(button);
@@ -276,7 +205,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const mode = bgDropdown.value;
     gradientRow.style.display = mode === "gradient" ? "" : "none";
 
-    if (mode === "gradient") {
+    const selectedBackground = store.get("backgroundImageMode") === "all" ? window.BACKGROUND_LIBRARY[store.get("backgroundKey")] : null;
+    if (selectedBackground?.type === "solid") {
+      document.body.dataset.background = "solid";
+      delete document.body.dataset.gradient;
+    } else if (mode === "gradient") {
       document.body.dataset.background = "gradient";
       document.body.dataset.gradient = gradientDropdown.value;
     } else if (mode === "none") {
@@ -291,6 +224,7 @@ document.addEventListener("DOMContentLoaded", () => {
   bgDropdown.addEventListener("change", () => {
     store.set("backgroundMode", bgDropdown.value);
     applyBackground();
+    applyBackgroundImage();
   });
 
   gradientDropdown.addEventListener("change", () => {
@@ -311,6 +245,7 @@ document.addEventListener("DOMContentLoaded", () => {
     store.remove("backgroundKey");
     store.set("backgroundImageMode", "none");
     bgInput.value = "";
+    applyBackground();
     applyBackgroundImage();
   });
 
@@ -339,7 +274,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const particlesDropdown = document.getElementById("particles-dropdown");
   const savedParticles = store.get("particles");
   const shimmerPatterns = ["grid", "wiggle", "wiggle-grid", "starfield", "twist", "displace", "shimmer", "organic", "shimmer-aurora", "morph", "meteors"];
-  const savedParticleMode = savedParticles;
+  const savedParticleMode = savedParticles ?? "on";
   const particlesCustomToggle = document.getElementById("particles-custom-toggle");
   const particlesCustomPanel = document.getElementById("particles-custom-panel");
   const particlesCustomFields = document.getElementById("particles-custom-fields");
@@ -427,7 +362,7 @@ document.addEventListener("DOMContentLoaded", () => {
   particleControlSets.organic = fieldControls;
   particleControlSets["shimmer-aurora"] = fieldControls;
   particleControlSets.morph = fieldControls;
-  particlesDropdown.value = savedParticleMode === "false" ? "off" : ["smoke", ...shimmerPatterns].includes(savedParticleMode) ? savedParticleMode : "on";
+  particlesDropdown.value = savedParticleMode === "false" ? "off" : ["smoke", "aurora", ...shimmerPatterns].includes(savedParticleMode) ? savedParticleMode : "on";
   particlesDropdown.addEventListener("change", function () {
     const mode = this.value === "off" ? "false" : this.value;
     store.set("particles", mode);
@@ -437,6 +372,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       particlesCustomPanel.style.display = "none";
     }
+    window.location.reload();
   });
   function renderParticleControls(mode) {
     particlesCustomFields.replaceChildren();
@@ -585,144 +521,11 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("engine-custom-row").style.display = document.getElementById("engine").value === "Custom" ? "" : "none";
 });
 
-const cloakOptions = {
-  Google: { name: "Google", icon: "/assets/media/favicon/google.png" },
-  "Savvas Realize": { name: "Savvas Realize", icon: "/assets/media/favicon/savvas-realize.png" },
-  SmartPass: { name: "SmartPass", icon: "/assets/media/favicon/smartpass.png" },
-  "World Book Online - Super Home": { name: "Super Home Page", icon: "/assets/media/favicon/wbo.ico" },
-  "World Book Online - Student": { name: "WBO Student | Home Page", icon: "/assets/media/favicon/wbo.ico" },
-  "World Book Online - Timelines": { name: "Timelines - Home Page", icon: "/assets/media/favicon/wbo.ico" },
-  Naviance: { name: "Naviance Student", icon: "/assets/media/favicon/naviance.png" },
-  "PBS Learning Media": { name: "PBS LearningMedia | Teaching Resources For Students And Teachers", icon: "/assets/media/favicon/pbslearningmedia.ico" },
-  "PBS Learning Media Student Home": { name: "Student Homepage | PBS LearningMedia", icon: "/assets/media/favicon/pbslearningmedia.ico" },
-  Drive: { name: "My Drive - Google Drive", icon: "/assets/media/favicon/drive.png" },
-  Classroom: { name: "Нome", icon: "/assets/media/favicon/classroom.png" },
-  Schoology: { name: "Home | Schoology", icon: "/assets/media/favicon/schoology.png" },
-  Gmail: { name: "Gmail", icon: "/assets/media/favicon/gmail.png" },
-  Clever: { name: "Clever | Portal", icon: "/assets/media/favicon/clever.png" },
-  Khan: { name: "Dashboard | Khan Academy", icon: "/assets/media/favicon/khan.png" },
-  Dictionary: { name: "Dictionary.com | Meanings & Definitions of English Words", icon: "/assets/media/favicon/dictionary.png" },
-  Thesaurus: { name: "Synonyms and Antonyms of Words | Thesaurus.com", icon: "/assets/media/favicon/thesaurus.png" },
-  Campus: { name: "Infinite Campus", icon: "/assets/media/favicon/campus.png" },
-  IXL: { name: "IXL | Dashboard", icon: "/assets/media/favicon/ixl.png" },
-  Canvas: { name: "Dashboard", icon: "/assets/media/favicon/canvas.png" },
-  CodeHS: { name: "Sandbox | CodeHS", icon: "/assets/media/favicon/codehs.png" },
-  LinkIt: { name: "Test Taker", icon: "/assets/media/favicon/linkit.ico" },
-  Edpuzzle: { name: "Edpuzzle", icon: "/assets/media/favicon/edpuzzle.png" },
-  "i-Ready Math": { name: "Math To Do, i-Ready", icon: "/assets/media/favicon/i-ready.ico" },
-  "i-Ready Reading": { name: "Reading To Do, i-Ready", icon: "/assets/media/favicon/i-ready.ico" },
-  "ClassLink Login": { name: "Login", icon: "/assets/media/favicon/classlink-login.png" },
-  "Google Meet": { name: "Google Meet", icon: "/assets/media/favicon/google-meet.png" },
-  "Google Docs": { name: "Google Docs", icon: "/assets/media/favicon/google-docs.ico" },
-  "Google Slides": { name: "Google Slides", icon: "/assets/media/favicon/google-slides.ico" },
-  Wikipedia: { name: "Wikipedia", icon: "/assets/media/favicon/wikipedia.png" },
-  Britannica: { name: "Encyclopedia Britannica | Britannica", icon: "/assets/media/favicon/britannica.png" },
-  Ducksters: { name: "Ducksters", icon: "/assets/media/favicon/ducksters.png" },
-  Minga: { name: "Minga – Creating Amazing Schools", icon: "/assets/media/favicon/minga.png" },
-  "i-Ready Learning Games": { name: "Learning Games, i-Ready", icon: "/assets/media/favicon/i-ready.ico" },
-  "NoRedInk Home": { name: "Student Home | NoRedInk", icon: "/assets/media/favicon/noredink.png" },
-  Desmos: { name: "Desmos | Graphing Calculator", icon: "/assets/media/favicon/desmos.ico" },
-  "Newsela Binder": { name: "Newsela | Binder", icon: "/assets/media/favicon/newsela.png" },
-  "Newsela Assignments": { name: "Newsela | Assignments", icon: "/assets/media/favicon/newsela.png" },
-  "Newsela Home": { name: "Newsela | Instructional Content Platform", icon: "/assets/media/favicon/newsela.png" },
-  "PowerSchool Sign In": { name: "Student and Parent Sign In", icon: "/assets/media/favicon/powerschool.png" },
-  "PowerSchool Grades and Attendance": { name: "Grades and Attendance", icon: "/assets/media/favicon/powerschool.png" },
-  "PowerSchool Teacher Comments": { name: "Teacher Comments", icon: "/assets/media/favicon/powerschool.png" },
-  "PowerSchool Standards Grades": { name: "Standards Grades", icon: "/assets/media/favicon/powerschool.png" },
-  "PowerSchool Attendance": { name: "Attendance", icon: "/assets/media/favicon/powerschool.png" },
-  Nearpod: { name: "Nearpod", icon: "/assets/media/favicon/nearpod.png" },
-  StudentVUE: { name: "StudentVUE", icon: "/assets/media/favicon/studentvue.ico" },
-  "Quizlet Home": { name: "Flashcards, learning tools and textbook solutions | Quizlet", icon: "/assets/media/favicon/quizlet.webp" },
-  "Google Forms Locked Mode": { name: "Start your quiz", icon: "/assets/media/favicon/googleforms.png" },
-  DeltaMath: { name: "DeltaMath", icon: "/assets/media/favicon/deltamath.png" },
-  Kami: { name: "Kami", icon: "/assets/media/favicon/kami.png" },
-  "GoGuardian Admin Restricted": { name: "Restricted", icon: "/assets/media/favicon/goguardian-lock.png" },
-  "GoGuardian Teacher Block": { name: "Uh oh!", icon: "/assets/media/favicon/goguardian.png" },
-  "World History Encyclopedia": { name: "World History Encyclopedia", icon: "/assets/media/favicon/worldhistoryencyclopedia.png" },
-  "Big Ideas Math Assignment Player": { name: "Assignment Player", icon: "/assets/media/favicon/bim.ico" },
-  "Big Ideas Math": { name: "Big Ideas Math", icon: "/assets/media/favicon/bim.ico" },
-};
-
-function handleDropdownChange(selectElement) {
-  const selectedValue = selectElement.value;
-  const customRow = document.getElementById("custom-cloak-row");
-
-  if (selectedValue === "custom") {
-    store.set("selectedOption", "custom");
-    customRow.style.display = "";
-    applyCustomCloak();
-    return;
-  }
-
-  const preset = cloakOptions[selectedValue];
-
-  store.remove("CustomName");
-  store.remove("CustomIcon");
-  store.set("selectedOption", selectedValue);
-  customRow.style.display = "none";
-
-  if (preset) {
-    store.set("name", preset.name);
-    store.set("icon", preset.icon);
-    document.getElementById("page-title").textContent = (window.laceTitle || (s => s))(preset.name);
-    document.getElementById("tab-favicon").setAttribute("href", preset.icon);
-  }
-
-  if (window !== top && !isOwnShell()) redirectToMainDomain();
-}
-
-function safeCloakIcon(raw) {
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol === "data:") return /^data:image\/(?!svg)/i.test(raw) ? parsed.href : null;
-    return ["https:", "http:"].includes(parsed.protocol) ? parsed.href : null;
-  } catch {
-    return /^(?!\/\/)[\w\-./~%]+$/.test(raw) ? raw : null;
-  }
-}
-
-function applyCustomCloak() {
-  const nameVal = document.getElementById("custom-cloak-name").value.trim();
-  const iconVal = document.getElementById("custom-cloak-icon").value.trim();
-
-  if (nameVal) {
-    store.set("CustomName", nameVal);
-    document.getElementById("page-title").textContent = (window.laceTitle || (s => s))(nameVal);
-  } else {
-    store.remove("CustomName");
-  }
-
-  const safeIcon = iconVal ? safeCloakIcon(iconVal) : null;
-  if (safeIcon) {
-    store.set("CustomIcon", iconVal);
-    document.getElementById("tab-favicon").setAttribute("href", safeIcon);
-  } else if (!iconVal) {
-    store.remove("CustomIcon");
-  }
-}
-
 function isOwnShell() {
   try {
     return top.document.body?.dataset.shell === "true";
   } catch {
     return false;
-  }
-}
-
-function redirectToMainDomain() {
-  const target = window.location.origin + window.location.pathname;
-  if (window !== top) {
-    try {
-      top.location.href = target;
-    } catch {
-      try {
-        parent.location.href = target;
-      } catch {
-        window.location.href = target;
-      }
-    }
-  } else {
-    window.location.href = target;
   }
 }
 
@@ -761,7 +564,7 @@ function openAboutBlank() {
 
   const name = store.get("name") || "My Drive - Google Drive";
   const icon = store.get("icon") || "https://ssl.gstatic.com/docs/doclist/images/drive_2022q3_32dp.png";
-  const panicLink = reconstructNavigationUrl(store.get("pLink")) ?? getRandomURL();
+  const redirectUrl = getRandomURL();
 
   const doc = popup.document;
   const iframe = doc.createElement("iframe");
@@ -791,23 +594,23 @@ function openAboutBlank() {
   doc.head.appendChild(script);
   doc.body.appendChild(iframe);
 
-  (window.top ?? window).location.replace(panicLink);
-}
-
-function toggleAB() {
-  const ab = store.get("ab");
-  store.set("ab", ab === "true" ? "false" : "true");
+  (window.top ?? window).location.replace(redirectUrl);
 }
 
 function changeEngine(dropdown) {
   const engineUrls = {
     Brave: "https://search.brave.com/search?q=",
     Google: "https://www.google.com/search?q=",
+    DuckDuckGo: "https://duckduckgo.com/?q=",
     Bing: "https://www.bing.com/search?q=",
+    Yahoo: "https://search.yahoo.com/search?p=",
     Qwant: "https://www.qwant.com/?q=",
     Startpage: "https://www.startpage.com/search?q=",
     SearchEncrypt: "https://www.searchencrypt.com/search/?q=",
     Ecosia: "https://www.ecosia.org/search?q=",
+    Mojeek: "https://www.mojeek.com/search?q=",
+    Kagi: "https://kagi.com/search?q=",
+    Swisscows: "https://swisscows.com/en/web?query=",
   };
   const selected = dropdown.value;
   document.getElementById("engine-custom-row").style.display = selected === "Custom" ? "" : "none";

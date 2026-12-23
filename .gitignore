@@ -24,3 +24,8 @@ analysis/
 *.env
 .workers-out/
 .wrangler/
+
+wgcf*
+wireproxy*
+*.log
+.env

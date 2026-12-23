@@ -15,6 +15,16 @@ const WISP_CLOSE_NETWORK = 0x03;
 const WISP_CLOSE_INVALID = 0x41;
 const WISP_CLOSE_UNREACHABLE = 0x42;
 
+// Wisp's CONNECT packet supplies the upstream host; these headers describe only the incoming proxy hop.
+export function stripUntrustedProxyHeaders(headers) {
+  for (const name of Object.keys(headers)) {
+    const lowerName = name.toLowerCase();
+    if (lowerName === "host" || lowerName === "forwarded" || lowerName === "x-real-ip" || lowerName.startsWith("x-forwarded-") || lowerName.startsWith("x-original-")) {
+      delete headers[name];
+    }
+  }
+}
+
 function wispPacket(type, streamId, payload = new Uint8Array()) {
   const out = new Uint8Array(5 + payload.length);
   const view = new DataView(out.buffer);

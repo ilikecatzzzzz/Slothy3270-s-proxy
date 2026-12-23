@@ -21,63 +21,44 @@ window.decode = {
   xor: encoder.xor.decode,
 };
 
-let swReady = false;
-let swReadyResolve;
-const swReadyPromise = new Promise(resolve => {
-  swReadyResolve = resolve;
-});
-
 function isTabsPage() {
   return document.body?.id === "no" || Boolean(document.getElementById("frame-container"));
 }
 
-window.addEventListener("load", async () => {
-  if (isTabsPage()) {
-    swReady = true;
-    swReadyResolve();
-    return;
-  }
+async function registerProxyServiceWorker() {
+  if (!("serviceWorker" in navigator)) return false;
 
-  if (!("serviceWorker" in navigator)) {
-    swReady = true;
-    swReadyResolve();
-    return;
-  }
+  const registration = await navigator.serviceWorker.register("../sw.js", { scope: "/uv/" });
+  if (registration.active) return true;
 
-  try {
-    const registration = await navigator.serviceWorker.register("../sw.js", {
-      scope: "/uv/",
-    });
+  const worker = registration.installing || registration.waiting;
+  if (!worker) throw new Error("Service worker registration has no active or installing worker");
+  if (worker.state === "activated") return true;
 
-    if (registration.active) {
-      swReady = true;
-      swReadyResolve();
-      return;
+  await new Promise((resolve, reject) => {
+    function onStateChange() {
+      if (worker.state === "activated") {
+        worker.removeEventListener("statechange", onStateChange);
+        resolve();
+      } else if (worker.state === "redundant") {
+        worker.removeEventListener("statechange", onStateChange);
+        reject(new Error("Service worker installation became redundant"));
+      }
     }
 
-    const worker = registration.installing || registration.waiting;
-    if (worker) {
-      worker.addEventListener("statechange", function onStateChange() {
-        if (this.state === "activated") {
-          swReady = true;
-          swReadyResolve();
-          worker.removeEventListener("statechange", onStateChange);
-        }
-      });
-    } else {
-      swReady = true;
-      swReadyResolve();
-    }
-  } catch (err) {
-    console.error("[SW] registration failed:", err);
-    swReady = true;
-    swReadyResolve();
-  }
+    worker.addEventListener("statechange", onStateChange);
+    onStateChange();
+  });
+  return true;
+}
+
+window.__serviceWorkerReady = registerProxyServiceWorker().catch(error => {
+  console.error("[SW] registration failed:", error);
+  return false;
 });
 
 async function waitForServiceWorker() {
-  if (swReady) return;
-  await Promise.race([swReadyPromise, new Promise(resolve => setTimeout(resolve, 4000))]);
+  await window.__serviceWorkerReady;
 }
 
 const form = document.getElementById("search-form");
@@ -87,6 +68,10 @@ if (form && input && !isTabsPage()) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (askOwningTabs(input.value)) return;
+    if (input.value.trim().toUpperCase() === "SP://NEWTAB") {
+      location.href = "/home";
+      return;
+    }
     try {
       if (isInTabMode) await navigate(input.value, "");
       else await navigate(input.value, "/tabs");
@@ -97,11 +82,12 @@ if (form && input && !isTabsPage()) {
 }
 
 function isScramjet(proxyOverride) {
-  const choice = proxyOverride ?? store.get("proxy");
+  const choice = proxyOverride ?? store.get("proxy") ?? "sj";
   return choice === "sj";
 }
 
 async function encodeUrl(url, proxyOverride) {
+  url = window.normalizeYouTubeUrl(url);
   if (isScramjet(proxyOverride)) {
     if (window.__ready) {
       await window.__ready;
@@ -157,8 +143,7 @@ async function navigate(value, path, proxyOverride) {
 
   let url = value.trim();
   const engine = store.get("engine");
-  const defaultEngine = location.hostname.endsWith(".workers.dev") ? "https://www.google.com/search?q=" : "https://search.brave.com/search?q=";
-  const searchUrl = engine ? engine : defaultEngine;
+  const searchUrl = engine || "https://www.google.com/search?q=";
 
   if (!isValidUrl(url)) {
     url = searchUrl + url;
@@ -166,6 +151,20 @@ async function navigate(value, path, proxyOverride) {
     url = `https://${url}`;
   }
 
+  url = window.normalizeYouTubeUrl(url);
+  const isEmbedPage = url.startsWith("/embed.html?") || url.startsWith(`${window.location.origin}/embed.html?`);
+  if (isEmbedPage) {
+    const embedPage = new URL(url, window.location.origin).href;
+    if (path) {
+      sessionStorage.setItem("GoUrl", embedPage);
+      location.href = path;
+    } else if (owningTabsWindow()) {
+      window.parent.postMessage({ type: "interstellar:tabs-navigate", value: embedPage }, location.origin);
+    } else {
+      location.href = embedPage;
+    }
+    return;
+  }
   const verdict = await checkBlocked(url);
   if (verdict) {
     const blockedPage = blockPageUrl(url, verdict);
@@ -283,27 +282,55 @@ function isValidUrl(val = "") {
     const custom = customWispUrl();
     if (custom) return custom;
     if (BUILT_WISP) return pickBuiltWisp();
-    const protocol = location.protocol === "https:" ? "wss" : "ws";
-    return `${protocol}://${location.host}/wisp/`;
+    const protocol = location.protocol === "https:" ? "wss://" : "ws://";
+    return `${protocol}${location.host}/wisp/`;
   }
 
-  function blockAwareEpoxy(transportPath) {
+  function filteredTransport(transportPath, blockAware = false) {
+    const requestHandler = blockAware
+      ? `try {
+          return await super.request(remote, method, body, filteredHeaders, signal);
+        } catch (error) {
+          const message = String(error?.message ?? error);
+          const kind = message.includes("WispCloseReason(ServerStreamBlockedAddress") ? "blocked"
+            : message.includes("WispCloseReason(ServerStreamUnreachable") ? "not-found" : null;
+          if (!kind) throw error;
+          return { status: 451, statusText: "Unavailable For Legal Reasons", headers: { "x-interstellar-block": kind }, body: null };
+        }`
+      : "return super.request(remote, method, body, filteredHeaders, signal);";
+
     return `
-      const { default: EpoxyTransport } = await import(${JSON.stringify(transportPath)});
-      class BlockAwareEpoxy extends EpoxyTransport {
-        async request(...args) {
-          try {
-            return await super.request(...args);
-          } catch (error) {
-            const message = String(error?.message ?? error);
-            const kind = message.includes("WispCloseReason(ServerStreamBlockedAddress") ? "blocked"
-              : message.includes("WispCloseReason(ServerStreamUnreachable") ? "not-found" : null;
-            if (!kind) throw error;
-            return { status: 451, statusText: "Unavailable For Legal Reasons", headers: { "x-interstellar-block": kind }, body: null };
+      const { default: BaseTransport } = await import(${JSON.stringify(transportPath)});
+      const blockedCookies = new Set(["tunnel_phishing_protection", "tunnels.relay.webforwarding"]);
+      function sanitizeHeaders(headers) {
+        const cleaned = {};
+        const entries = typeof Headers !== "undefined" && headers instanceof Headers ? headers.entries() : Object.entries(headers ?? {});
+        for (const [name, value] of entries) {
+          const lowerName = name.toLowerCase();
+          if (lowerName === "forwarded" || lowerName.startsWith("x-forwarded-") || lowerName.startsWith("x-original-")) continue;
+          if (lowerName === "cookie") {
+            const cookies = String(value).split(";").map(cookie => cookie.trim()).filter(cookie => {
+              const equals = cookie.indexOf("=");
+              const cookieName = (equals < 0 ? cookie : cookie.slice(0, equals)).trim().toLowerCase();
+              return cookieName && !blockedCookies.has(cookieName);
+            });
+            if (cookies.length) cleaned[name] = cookies.join("; ");
+            continue;
           }
+          cleaned[name] = value;
+        }
+        return cleaned;
+      }
+      class FilteredTransport extends BaseTransport {
+        async request(remote, method, body, headers, signal) {
+          const filteredHeaders = sanitizeHeaders(headers);
+          ${requestHandler}
+        }
+        connect(url, protocols, requestHeaders, onopen, onmessage, onclose, onerror) {
+          return super.connect(url, protocols, sanitizeHeaders(requestHeaders), onopen, onmessage, onclose, onerror);
         }
       }
-      return [BlockAwareEpoxy, ${JSON.stringify(transportPath)}];
+      return [FilteredTransport, ${JSON.stringify(transportPath)}];
     `;
   }
 
@@ -332,13 +359,12 @@ function isValidUrl(val = "") {
   let failoverRunning = false;
 
   async function applyWispTransport(connection, wisp) {
-    if (store.get("transport") === "libcurl") {
-      await ensureTransport(connection, vendor.libcurl, [{ websocket: wisp }], `${vendor.libcurl}|${wisp}`);
-    } else if (customWispUrl()) {
-      await ensureTransport(connection, vendor.epoxy, [{ wisp }], `${vendor.epoxy}|${wisp}`);
-    } else {
-      await ensureTransport(connection, vendor.epoxy, [{ wisp }], `${vendor.epoxy}|${wisp}|block-aware`, blockAwareEpoxy(vendor.epoxy));
-    }
+    const useLibcurl = store.get("transport") === "libcurl";
+    const transportPath = useLibcurl ? vendor.libcurl : vendor.epoxy;
+    const blockAware = !useLibcurl && !customWispUrl();
+    const options = useLibcurl ? [{ websocket: wisp }] : [{ wisp }];
+    const signature = `${transportPath}|${wisp}|header-filter-v1${blockAware ? "|block-aware" : ""}`;
+    await ensureTransport(connection, transportPath, options, signature, filteredTransport(transportPath, blockAware));
   }
 
   async function failOverWisp() {

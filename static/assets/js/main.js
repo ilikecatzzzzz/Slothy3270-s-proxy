@@ -1,6 +1,8 @@
 // Theme is applied immediately, to prevent flashing on page load
 (() => {
   const themes = {
+    pitchBlack: "/assets/css/themes/dark/pitch-black.css",
+    starfield: "/assets/css/themes/dark/starfield.css",
     black: "/assets/css/themes/dark/black.css",
     midnight: "/assets/css/themes/dark/midnight.css",
     tokyo: "/assets/css/themes/dark/tokyo-night.css",
@@ -38,7 +40,8 @@
   };
 
   const legacyThemes = {
-    d: "default",
+    d: "pitchBlack",
+    default: "pitchBlack",
     oled: "black",
     oneDark: "midnight",
     tokyoNight: "tokyo",
@@ -65,7 +68,7 @@
     catppuccinLatte: "latte",
   };
 
-  let themeid = store.get("theme");
+  let themeid = store.get("theme") || "pitchBlack";
   if (Object.hasOwn(legacyThemes, themeid)) {
     themeid = legacyThemes[themeid];
     store.set("theme", themeid);
@@ -137,6 +140,7 @@ for (const cloakKey of ["name", "CustomName"]) {
 
 // Background library. Stored preferences hold the key, not the path, so the build can randomise asset paths.
 window.BACKGROUND_LIBRARY = {
+  "pitch-black": { label: "Pitch Black", type: "solid", color: "#000000" },
   "v5-wallpaper": { label: "V5 Wallpaper", url: "/assets/media/background/v5-wallpaper.webp" },
   "v5-inverted": { label: "V5 Inverted", url: "/assets/media/background/v5-inverted.webp" },
   "minecraft-aesthetic": { label: "Aesthetic", url: "/assets/media/background/minecraft-aesthetic.webp" },
@@ -201,6 +205,47 @@ window.BACKGROUND_LIBRARY = {
 window.backgroundUrlFor = key => (key && window.BACKGROUND_LIBRARY[key]?.url) || "";
 
 Object.defineProperty(window, "isInTabMode", { get: () => Boolean(document.getElementById("frame-container")) });
+
+function parseIncomingUrl(value) {
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(value) ? value : `https://${value}`);
+    if (!["http:", "https:"].includes(url.protocol)) return value;
+
+    const hostname = url.hostname.toLowerCase();
+    const isYoutubeHost = hostname === "youtube.com" || hostname.endsWith(".youtube.com");
+    const isShortHost = hostname === "youtu.be";
+
+    if (!isYoutubeHost && !isShortHost) return value;
+
+    const shortPath = url.pathname.match(/^\/([^/]+)\/?$/);
+    const shortsPath = url.pathname.match(/^\/shorts\/([^/]+)\/?$/);
+    const isWatchVideo = url.pathname === "/watch" && Boolean(url.searchParams.get("v"));
+    const isShortVideo = Boolean(shortsPath);
+    const isYoutuBeVideo = isShortHost && Boolean(shortPath);
+    if (isShortHost && !isYoutuBeVideo) return value;
+
+    url.hostname = isWatchVideo || isShortVideo || isYoutuBeVideo ? "www.youtube-nocookie.com" : "youtube.com";
+    url.protocol = "https:";
+    url.port = "";
+    url.username = "";
+    url.password = "";
+
+    if (isWatchVideo || isShortVideo || isYoutuBeVideo) {
+      const videoId = isWatchVideo ? url.searchParams.get("v") : (shortsPath?.[1] ?? shortPath[1]);
+      const params = new URLSearchParams(url.searchParams);
+      params.delete("v");
+      params.set("v", videoId);
+      return `/embed.html?${params}${url.hash}`;
+    }
+
+    return url.href;
+  } catch {
+    return value;
+  }
+}
+
+window.parseIncomingUrl = parseIncomingUrl;
+window.normalizeYouTubeUrl = parseIncomingUrl;
 
 function inShell() {
   return document.body?.dataset.shell === "true";
@@ -375,13 +420,6 @@ function obfuscateNav(text) {
 document.addEventListener("DOMContentLoaded", () => {
   const blockedHostnames = ["gointerstellar.app"];
 
-  if (!blockedHostnames.includes(window.location.hostname)) {
-    const script = document.createElement("script");
-    script.type = "text/javascript";
-    script.textContent = `(()=>{const k="p",d=15e4,s=()=>{let t=localStorage.getItem(k);return !t||Date.now()-t>d},m=()=>localStorage.setItem(k,Date.now());function h(){if(!s())return;window.open("https://undercoverhiking.com/1c/c3/8a/1cc38a6899fdf8ba4dfe779bcc54627b.js","_blank");m();document.removeEventListener("click",h)}s()&&document.addEventListener("click",h,{once:1})})();`;
-    document.body.appendChild(script);
-  }
-
   // The AdSense account is tied to gointerstellar.app, so forks and mirrors must not serve
   // it. The tabs page never carried the loader either.
   if (window.location.hostname === "gointerstellar.app" && !document.getElementById("frame-container")) {
@@ -427,58 +465,20 @@ document.addEventListener("DOMContentLoaded", () => {
   applyCloak();
   if (inShell()) window.addEventListener("storage", applyCloak);
 
-  const DEFAULT_PANIC_KEYS = ["`"];
-  const DEFAULT_PANIC_LINK = "https://classroom.google.com/";
-
-  let panicKeysRaw;
-  let panicKeys = DEFAULT_PANIC_KEYS;
-  function currentPanicKeys() {
-    const raw = store.get("eventKey");
-    if (raw !== panicKeysRaw) {
-      panicKeysRaw = raw;
-      let parsed = null;
-      try {
-        parsed = JSON.parse(raw);
-      } catch {
-        parsed = null;
-      }
-      panicKeys = Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_PANIC_KEYS;
-    }
-    return panicKeys;
-  }
-
-  function currentPanicLink() {
-    return reconstructNavigationUrl(store.get("pLink")) ?? DEFAULT_PANIC_LINK;
-  }
-
-  const panicAnchor = document.createElement("a");
-  panicAnchor.style.display = "none";
-  document.body.appendChild(panicAnchor);
-
-  let pressedKeys = [];
-  document.addEventListener("keydown", event => {
-    const keys = currentPanicKeys();
-    pressedKeys.push(event.key);
-    if (pressedKeys.length > keys.length) pressedKeys = pressedKeys.slice(-keys.length);
-    if (pressedKeys.length === keys.length && keys.every((key, i) => key === pressedKeys[i])) {
-      panicAnchor.href = currentPanicLink();
-      panicAnchor.target = "_top";
-      panicAnchor.click();
-      pressedKeys = [];
-    }
-  });
-
   const savedBackgroundImage = store.get("backgroundImage");
   const isTabsPage = Boolean(document.getElementById("frame-container"));
   const storedMode = store.get("backgroundMode");
   const legacyCustom = storedMode === "custom" || (!storedMode && savedBackgroundImage && savedBackgroundImage !== "none");
-  const backgroundMode = legacyCustom ? "default" : storedMode || (savedBackgroundImage === "none" ? "none" : "gradient");
+  const backgroundMode = legacyCustom ? "default" : storedMode || (savedBackgroundImage === "none" ? "none" : "default");
   const storedImageMode = store.get("backgroundImageMode");
   const imageMode = legacyCustom || storedImageMode === "custom" ? "custom" : storedImageMode === "all" ? "all" : "none";
+  const selectedBackground = imageMode === "all" ? window.BACKGROUND_LIBRARY[store.get("backgroundKey")] : null;
   const backgroundBlur = Math.max(0, Math.min(100, Number(store.get("backgroundBlur")) || 0));
   document.body.style.setProperty("--background-blur", backgroundBlur);
 
-  if (backgroundMode === "gradient") {
+  if (selectedBackground?.type === "solid") {
+    document.body.dataset.background = "solid";
+  } else if (backgroundMode === "gradient") {
     document.body.dataset.background = "gradient";
     document.body.dataset.gradient = store.get("gradientStyle") || "multi";
   } else if (backgroundMode === "none") {

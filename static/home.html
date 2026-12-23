@@ -10,14 +10,12 @@
   <title id="page-title">Synonyms and Antonyms of Words | Thesaurus.com</title>
   <link rel="stylesheet" href="/assets/css/global.css" />
   <link rel="stylesheet" href="/assets/css/home.css" />
-  <link rel="stylesheet" href="/assets/css/nav.css" />
   <script src="/assets/js/storage.js"></script>
   <script src="/assets/js/main.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 </head>
 
-<body class="center">
-  <div class="nav-bar"></div>
+<body class="center home-page">
   <div class="main">
     <h1 class="title"></h1>
     <p id="splash"></p>
@@ -25,7 +23,20 @@
       <form id="search-form" method="POST">
         <input id="input" class="truncate" placeholder="Search or enter a URL" type="text" />
       </form>
-      <button id="about-blank-button" type="button">Open in about:blank</button>
+      <button id="new-tab-button" type="button">New Tab</button>
+      <div id="shortcut-grid" class="shortcut-grid" aria-label="Website shortcuts"></div>
+      <dialog id="shortcut-dialog" class="shortcut-dialog">
+        <form id="shortcut-form">
+          <h2>Add a shortcut</h2>
+          <label for="shortcut-url">Website URL</label>
+          <input id="shortcut-url" type="text" inputmode="url" autocomplete="url" placeholder="Type or paste a URL" required />
+          <p id="shortcut-error" class="shortcut-error" role="alert" hidden></p>
+          <div class="shortcut-dialog-actions">
+            <button id="shortcut-cancel" type="button">Cancel</button>
+            <button type="submit">Add</button>
+          </div>
+        </form>
+      </dialog>
     </div>
   </div>
   <script src="/assets/js/vendor.js"></script>
@@ -36,6 +47,6 @@
   <script src="/assets/scramjet/scramjet.all.js"></script>
   <script src="/assets/scramjet/scramjet.config.js"></script>
 <script src="/assets/js/analytics.js"></script>
-</body>
+<a href="/settings.html" style="position:fixed;top:16px;right:16px;z-index:9999;background:#222;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-family:sans-serif;font-weight:bold;border:1px solid #444;">⚙️ Settings</a></body>
 
 </html>

@@ -1,0 +1,43 @@
+/* Pitch Black */
+:root {
+   --background: #000;
+   --surface: #050505;
+   --surface-card: #050505;
+   --surface-tile: #080808;
+   --surface-raised: #101010;
+   --surface-overlay: #080808;
+   --surface-input: #080808;
+   --surface-button: #101010;
+   --surface-button-hover: #1a1a1a;
+   --surface-hover: #151515;
+   --surface-active: #202020;
+   --surface-nav: rgba(0, 0, 0, 0.8);
+   --surface-nav-active: rgba(255, 255, 255, 0.06);
+
+   --border: rgba(255, 255, 255, 0.1);
+   --border-subtle: rgba(255, 255, 255, 0.05);
+   --border-strong: rgba(255, 255, 255, 0.2);
+
+   --text: #fff;
+   --text-muted: #aaa;
+   --text-faint: #666;
+
+   --accent: #fff;
+   --accent-hover: #ccc;
+   --accent-text: #000;
+
+   --success: #aaa;
+   --warning: #ccc;
+   --danger: #888;
+
+   --toggle-on: #ccc;
+   --toggle-off: #333;
+   --toggle-knob: #fff;
+
+   --tab: #050505;
+   --tab-active: #202020;
+   --tab-hover: #151515;
+   --tab-border: transparent;
+
+   --background-image: none;
+}

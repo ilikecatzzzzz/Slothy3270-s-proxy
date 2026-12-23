@@ -873,17 +873,16 @@ function applySwLocalRenames(source, renames) {
 // Two shapes: window.X property assignments, and bare function identifiers (def/call/reference).
 const INLINE_HANDLER_WINDOW = { "launcher.js": ["bar", "category"] };
 const INLINE_HANDLER_FUNCS = {
-  "tabs.js": ["goHome", "goBack", "goForward", "reload", "popoutTab", "toggleDevTools", "toggleFullscreen"],
-  "settings.js": ["toggleAB", "changeEngine", "exportSaveData", "importSaveData", "openAboutBlank"],
+  "tabs.js": ["goHome", "goBack", "goForward", "reload", "toggleDevTools"],
+  "settings.js": ["changeEngine", "exportSaveData", "importSaveData", "openAboutBlank"],
   "search.js": ["openUrl"],
   "launcher.js": ["openUrl"],
 };
 const INLINE_HANDLER_ATTR = /(\son(?:keyup|change|click)\s*=\s*")([A-Za-z_$][\w$]*)(\s*\()/gi;
-// window.bar/category (2) + tabs.js funcs (9) + settings.js funcs (6) + search openUrl (1) + launcher openUrl (1).
-const INLINE_HANDLER_JS_COUNT = 19;
-// onkeyup/onchange (6) + onclick: tabs (7) + settings (2) + 404 openUrl (1).
+const INLINE_HANDLER_JS_COUNT = 15;
+// onkeyup/onchange (5) + onclick: tabs (5) + settings (2) + 404 openUrl (1).
 // openAboutBlank stays in settings.js but no longer has an inline caller in HTML.
-const INLINE_HANDLER_HTML_COUNT = 16;
+const INLINE_HANDLER_HTML_COUNT = 12;
 
 function createHandlerRenames() {
   const names = [...new Set([...Object.values(INLINE_HANDLER_WINDOW).flat(), ...Object.values(INLINE_HANDLER_FUNCS).flat()])];
@@ -1050,7 +1049,7 @@ function routeRewriteTable(routes) {
     [`"tabs"`, `"${routes["/tabs"]}"`],
   ];
 }
-const ROUTE_REWRITE_COUNT = 16;
+const ROUTE_REWRITE_COUNT = 18;
 
 function applyRouteRewrites(source, table) {
   let count = 0;
@@ -1328,15 +1327,6 @@ function swapLetters(text, count) {
   }
   for (const j of picks) chars[j] = PLACEHOLDER_LOOKALIKES[chars[j]];
   return chars.join("");
-}
-
-function swapCloakLabels(html) {
-  const marker = html.indexOf('<option value="Thesaurus">Default</option>');
-  if (marker < 0) throw new Error("settings.html: cloak dropdown not found");
-  const start = html.lastIndexOf("<select", marker);
-  const end = html.indexOf("</select>", marker);
-  const block = html.slice(start, end).replace(/(<option\b[^>]*>)([^<]*)(<\/option>)/g, (_match, open, label, close) => open + swapLetters(label, 2) + close);
-  return html.slice(0, start) + block + html.slice(end);
 }
 
 function obfuscateTextNodes(html) {
@@ -2583,7 +2573,7 @@ async function build() {
 
       references.push({ file: name, source: html });
 
-      if (name === "settings.html") html = swapSettingsKeywords(swapCloakLabels(html));
+      if (name === "settings.html") html = swapSettingsKeywords(html);
       if (OBFUSCATE_HTML) html = await obfuscateHtml(html, name);
       await writeFile(htmlPath, html, "utf8");
       console.log(chalk.green(`  + ${name}${OBFUSCATE_HTML ? " (html-obfuscated)" : ""}`));

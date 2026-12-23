@@ -10,7 +10,7 @@ body {
 .settings-shell {
    width: min(1320px, calc(100% - 32px));
    box-sizing: border-box;
-   padding: calc(10vh + 48px) 32px 60px 32px;
+   padding: 48px 32px 60px 32px;
    margin: 0 auto;
 }
 
@@ -178,6 +178,10 @@ body {
    transition: var(--transition);
 }
 
+.bg-option-solid {
+   background-color: #000;
+}
+
 .bg-option:hover {
    transform: translateY(-4px);
    border-color: var(--border-strong);
@@ -330,6 +334,22 @@ input:checked + .slider-round:before {
    text-align: center;
 }
 
+.settings-footer {
+   display: flex;
+   justify-content: center;
+   padding-bottom: 12px;
+}
+
+.settings-close {
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   width: min(220px, 100%);
+   box-sizing: border-box;
+   margin-top: 0;
+   text-decoration: none;
+}
+
 button {
    cursor: pointer;
    border: 1px solid var(--border);
@@ -398,7 +418,7 @@ select:hover {
 @media screen and (max-width: 768px) {
    .settings-shell {
       width: 100%;
-      padding: calc(10vh + 40px) 16px 40px 16px;
+      padding: 40px 16px 40px 16px;
    }
 
    .bg-gallery {

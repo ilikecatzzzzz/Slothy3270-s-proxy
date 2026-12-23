@@ -1,0 +1,7 @@
+/* Home Starfield */
+:root {
+   --background: #000;
+   --background-image: var(--home-starfield-image);
+   --background-size: var(--home-starfield-size);
+   --background-repeat: var(--home-starfield-repeat);
+}

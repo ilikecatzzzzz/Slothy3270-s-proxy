@@ -3,34 +3,34 @@
 
 :root {
    /* Surfaces */
-   --background: #222;
-   --surface: #2a2a2a;
-   --surface-card: #2a2a2a;
-   --surface-tile: #353535;
-   --surface-raised: #3a3a3a;
-   --surface-overlay: #2e2e2e;
-   --surface-input: #353535;
-   --surface-button: #333;
-   --surface-button-hover: #3d3d3d;
-   --surface-hover: #3a3a3a;
-   --surface-active: #444;
-   --surface-nav: rgba(255, 255, 255, 0.02);
-   --surface-nav-active: rgba(255, 255, 255, 0.06);
+   --background: #000;
+   --surface: #0a0a0a;
+   --surface-card: #0d0d0d;
+   --surface-tile: #141414;
+   --surface-raised: #1a1a1a;
+   --surface-overlay: #141414;
+   --surface-input: #141414;
+   --surface-button: #1a1a1a;
+   --surface-button-hover: #242424;
+   --surface-hover: #1e1e1e;
+   --surface-active: #2a2a2a;
+   --surface-nav: rgba(255, 255, 255, 0.03);
+   --surface-nav-active: rgba(255, 255, 255, 0.07);
 
    /* Borders */
-   --border: rgba(255, 255, 255, 0.08);
-   --border-subtle: rgba(255, 255, 255, 0.04);
-   --border-strong: rgba(255, 255, 255, 0.16);
+   --border: rgba(255, 255, 255, 0.1);
+   --border-subtle: rgba(255, 255, 255, 0.05);
+   --border-strong: rgba(255, 255, 255, 0.2);
 
    /* Text */
    --text: #fff;
-   --text-muted: #aaa;
+   --text-muted: #9a9a9a;
    --text-faint: #555;
 
    /* Accent */
-   --accent: #fff;
-   --accent-hover: #fff;
-   --accent-text: #111;
+   --accent: #ff1010;
+   --accent-hover: #ff4b4b;
+   --accent-text: #000;
 
    /* Status */
    --success: #4caf50;
@@ -59,7 +59,14 @@
    --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 
    /* Assets */
-   --background-image: none;
+   --home-starfield-image:
+      radial-gradient(1px 1px at 25px 35px, rgba(255, 255, 255, 0.9) 98%, transparent), radial-gradient(1px 1px at 110px 85px, rgba(180, 205, 255, 0.8) 98%, transparent), radial-gradient(2px 2px at 190px 160px, rgba(255, 255, 255, 0.7) 98%, transparent),
+      radial-gradient(ellipse at 50% 100%, rgba(45, 0, 92, 0.28), transparent 55%), radial-gradient(ellipse at 15% 15%, rgba(0, 50, 95, 0.18), transparent 45%);
+   --home-starfield-size: 220px 220px, 270px 270px, 350px 350px, 100% 100%, 100% 100%;
+   --home-starfield-repeat: repeat, repeat, repeat, no-repeat, no-repeat;
+   --background-image: var(--home-starfield-image);
+   --background-size: var(--home-starfield-size);
+   --background-repeat: var(--home-starfield-repeat);
    --backdrop-filter: blur(10px);
    --nav-image: url("/./assets/media/favicon/main.png");
 
@@ -123,7 +130,8 @@ body {
    height: 100%;
    background-position: center;
    background-repeat: no-repeat;
-   background-size: cover;
+   background-size: var(--background-size, cover);
+   background-repeat: var(--background-repeat, no-repeat);
    background-attachment: fixed;
 }
 
@@ -155,10 +163,14 @@ body::before {
 
 body[data-background="solid"] {
    background-image: none;
+   background-size: cover;
+   background-repeat: no-repeat;
 }
 
 body[data-background="gradient"] {
    background-image: var(--background-gradient);
+   background-size: cover;
+   background-repeat: no-repeat;
 }
 
 body[data-background="gradient"][data-gradient="radial"] {
@@ -171,6 +183,8 @@ body[data-background="gradient"][data-gradient="multi"] {
 
 body[data-custom-background] {
    background-image: none;
+   background-size: cover;
+   background-repeat: no-repeat;
 }
 
 

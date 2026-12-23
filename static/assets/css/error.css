@@ -1,82 +1,71 @@
 .error {
+   position: relative;
+   top: auto;
+   width: 100%;
+   min-height: 100vh;
+   box-sizing: border-box;
+   padding: 24px;
    color: var(--text);
-   font-family: "Inter", sans-serif;
-   font-weight: 900;
-   top: 15%;
    text-align: center;
 }
 
-.error h1 {
-   font-size: 10vw;
-   margin: 0 auto -2vw auto;
-   background: linear-gradient(150deg, #746eff 0%, #ff00bb 51%, #746eff 100%);
-   -webkit-background-clip: text;
-   -moz-background-clip: text;
-   background-clip: text;
-   color: transparent;
+.error-content {
+   width: min(100%, 620px);
 }
 
-.error h3 {
-   font-size: 4vw;
-   margin-bottom: auto;
-   margin-top: auto;
-   font-weight: 600;
+.error-code {
+   display: block;
+   color: #ff1010;
+   font-size: clamp(80px, 18vw, 160px);
+   font-weight: 900;
+   letter-spacing: -0.06em;
+   line-height: 0.95;
+   text-shadow:
+      0 0 5px #ff1010,
+      0 0 12px #ff1010,
+      0 0 28px rgba(255, 16, 16, 0.85);
+}
+
+.error h1 {
+   margin: 18px 0 10px;
+   color: #ff1010;
+   font-size: clamp(28px, 5vw, 44px);
+   font-weight: 800;
+   text-shadow:
+      0 0 5px #ff1010,
+      0 0 12px #ff1010,
+      0 0 28px rgba(255, 16, 16, 0.85);
 }
 
 .error p {
-   font-size: 2vw;
-   margin-top: 0.5%;
-   margin-bottom: 1%;
-   font-weight: 900;
-   color: var(--text-faint);
+   margin: 0 auto 24px;
+   color: var(--text-muted);
+   font-size: 16px;
+   line-height: 1.6;
 }
 
-.error button {
-   padding: 15px;
-   border-radius: 5px;
-   background: var(--surface-button);
-   color: inherit;
-   font-size: 24px;
-   border: 2px solid var(--surface-button);
-   outline: none;
-   margin-bottom: 10px;
-   cursor: pointer;
-}
-
-.error .error-btn-home:hover {
-   color: #ef6e78;
-   border: 2px solid #ef6e78;
+.error-btn-home {
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   min-height: 44px;
+   padding: 0 22px;
+   border: 1px solid #ff1010;
+   border-radius: var(--radius-md);
    background: transparent;
+   color: #ff1010;
+   font-size: 15px;
+   font-weight: 700;
+   text-decoration: none;
+   transition:
+      background var(--transition),
+      color var(--transition),
+      transform var(--transition);
+   text-shadow: 0 0 8px rgba(255, 16, 16, 0.65);
 }
 
-.error .error-btn-discord:hover {
-   color: #ef996e;
-   border: 2px solid #ef996e;
-   background: transparent;
-}
-
-.error .error-btn-discord-proxied:hover {
-   color: #ef6ee4;
-   border: 2px solid #ef6ee4;
-   background: transparent;
-}
-
-@media (max-width: 768px) {
-   .error h1 {
-      font-size: 12vw;
-   }
-
-   .error h3 {
-      font-size: 5vw;
-   }
-
-   .error p {
-      font-size: 3vw;
-      margin-top: 5px;
-      margin-bottom: 5px;
-   }
-
-   .error button {
-      font-size: 16px;
-   }
+.error-btn-home:hover {
+   background: #ff1010;
+   color: #000;
+   transform: translateY(-2px);
 }

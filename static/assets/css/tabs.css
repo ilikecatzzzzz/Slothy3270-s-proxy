@@ -178,18 +178,6 @@ body::before {
    transform: translateX(-20%);
 }
 
-.fullscreen .browser-bar {
-   display: none;
-}
-
-.fullscreen #ifra {
-   position: fixed;
-   top: 0;
-   left: 0;
-   width: 100%;
-   height: 100%;
-}
-
 .address-bar {
    flex: 1;
    width: 100%;
@@ -278,11 +266,11 @@ body.tabs-collapsed .browser {
 }
 
 body.tabs-collapsed .browser-bar {
-   top: 0;
+   top: calc(0px - var(--browser-bar-height));
 }
 
 body.tabs-collapsed .frame-container {
-   top: var(--browser-bar-height);
+   top: 0;
 }
 
 #add-tab {
@@ -521,16 +509,6 @@ body.tabs-vertical.tabs-collapsed #add-tab {
 body.tabs-vertical li {
    min-width: 0;
    flex: none;
-}
-
-.browser-logo {
-   display: block;
-   flex: none;
-   width: auto;
-   height: 1.3rem;
-   margin: 0 0.45rem 0 0.45rem;
-   pointer-events: none;
-   user-select: none;
 }
 
 .new-tab-label {

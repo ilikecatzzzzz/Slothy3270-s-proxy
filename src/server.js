@@ -9,7 +9,7 @@ import config from "../config.js";
 // import { mountAnalytics } from "./analytics.js";
 import { ghGamesProxies, mountGhGames } from "./games.js";
 import { injectVersionInfo, resolveVersionInfo } from "./version.js";
-import { handleWispUpgrade } from "./workers/wisp.js";
+import { handleWispUpgrade, stripUntrustedProxyHeaders } from "./workers/wisp.js";
 
 const IS_WORKERS = typeof WebSocketPair !== "undefined";
 const { connect } = IS_WORKERS ? await import("cloudflare:sockets") : { connect: undefined };
@@ -110,11 +110,18 @@ async function startNodeServer() {
 
   wisp.options.allow_loopback_ips = false;
   wisp.options.allow_private_ips = false;
+  wisp.options.parse_real_ip = false;
 
   wisp.options.hostname_blacklist = blockedSiteMatchers.length ? blockedSiteMatchers : null;
 
   const filteringState = await setupFiltering({ wisp, filtering: config.filtering });
   const blockVerdict = createBlockVerdict({ blocklist: blockedSiteMatchers, policy: filteringState.policy });
+  let outboundProxy = null;
+  if (!NETLIFY && process.env.OUTBOUND_SOCKS_PROXY?.trim()) {
+    const { configureOutboundSocksProxy } = await import("./outbound-proxy.js");
+    outboundProxy = configureOutboundSocksProxy(process.env.OUTBOUND_SOCKS_PROXY, wisp);
+    console.log(chalk.green("Outbound SOCKS proxy is enabled; Wisp UDP streams are disabled."));
+  }
 
   if (NETLIFY) console.log(chalk.yellow("Netlify preview: static files only (plus the /gh-games proxy, which Netlify does with _redirects). No Wisp, password protection or Masqr, as on a static host."));
 
@@ -139,7 +146,12 @@ async function startNodeServer() {
     console.log(chalk.green("🔑 Masqr gate is enabled"));
   }
 
-  mountGhGames(app);
+  if (outboundProxy) {
+    const { default: nodeFetch } = await import("node-fetch");
+    mountGhGames(app, undefined, { fetch: nodeFetch, agent: outboundProxy.agent });
+  } else {
+    mountGhGames(app);
+  }
 
   const useAssetCache = cacheEnabled && Boolean(vendorMap?.build);
   if (cacheEnabled) {
@@ -228,7 +240,8 @@ async function startNodeServer() {
     if (NETLIFY) return socket.destroy();
     if (masqr && masqr.isGated(req) && !masqr.isAuthorized(req)) return socket.destroy();
     if (new URL(req.url, "http://localhost").pathname !== WISP_PATH) return socket.destroy();
-    wisp.routeRequest(req, socket, head);
+    stripUntrustedProxyHeaders(req.headers);
+    wisp.routeRequest(req, socket, head, outboundProxy ? { TCPSocket: outboundProxy.TCPSocket } : undefined);
   });
 
   server.on("listening", () => {

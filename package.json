@@ -42,7 +42,9 @@
     "express": "^4.21.2",
     "express-basic-auth": "^1.2.1",
     "mime": "^4.1.0",
-    "node-fetch": "^3.3.2"
+    "node-fetch": "^3.3.2",
+    "socks": "^2.8.11",
+    "socks-proxy-agent": "^10.1.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.2.2",
@@ -68,6 +70,17 @@
     },
     "patchedDependencies": {
       "@mercuryworkshop/bare-mux@2.1.9": "patches/@mercuryworkshop__bare-mux@2.1.9.patch"
-    }
+    },
+    "onlyBuiltDependencies": [
+      "@useinterstellar/scramjet",
+      "bufferutil",
+      "esbuild",
+      "workerd"
+    ]
+  },
+  "allowScripts": {
+    "bufferutil@4.2.0": true,
+    "esbuild@0.28.2": true,
+    "workerd@1.20261217.1": true
   }
 }

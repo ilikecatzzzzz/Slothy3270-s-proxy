@@ -1094,7 +1094,7 @@ function isTabsPage() {
 }
 
 if (!isTabsPage()) {
-  const particleMode = store.get("particles");
+  const particleMode = store.get("particles") ?? "on";
   if (particleMode === "smoke") {
     initSmokeParticles();
   } else if (particleMode === "aurora") {

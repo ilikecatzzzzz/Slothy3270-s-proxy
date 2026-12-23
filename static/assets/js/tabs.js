@@ -7,10 +7,11 @@ function prependHttps(url) {
 }
 
 function isScramjetEnabled() {
-  return store.get("proxy") === "sj";
+  return (store.get("proxy") ?? "sj") === "sj";
 }
 
 async function encodeProxyUrl(url) {
+  url = window.parseIncomingUrl(url);
   if (isScramjetEnabled()) {
     if (window.__ready) await window.__ready;
     if (window.__urls?.encodeUrl) return window.__urls.encodeUrl(url);
@@ -19,6 +20,7 @@ async function encodeProxyUrl(url) {
 }
 
 function encodeProxyUrlSync(url) {
+  url = window.parseIncomingUrl(url);
   if (isScramjetEnabled() && window.__urls?.encodeUrl) return window.__urls.encodeUrl(url);
   return `/uv/${__uv$config.encodeUrl ? __uv$config.encodeUrl(url) : window.encode.xor(url)}`;
 }
@@ -59,7 +61,7 @@ const addressBar = (() => {
   let addressEditing = false;
 
   const INTERNAL_PAGES = {
-    home: { route: "/home", title: "New Tab", displayUrl: "interstellar://newtab" },
+    home: { route: "/home", title: "SP://NEWTAB", displayUrl: "SP://NEWTAB" },
     apps: { route: "/apps", title: "Apps", displayUrl: "interstellar://apps" },
     games: { route: "/games", title: "Games", displayUrl: "interstellar://games" },
     settings: { route: "/settings", title: "Settings", displayUrl: "interstellar://settings" },
@@ -225,37 +227,6 @@ function reload() {
   }
 }
 
-function popoutTab() {
-  const activeIframe = document.querySelector("#frame-container iframe.active");
-  if (!activeIframe) {
-    console.error("No active iframe found");
-    return;
-  }
-
-  const newWindow = window.open("about:blank", "_blank");
-  if (!newWindow) return;
-
-  const cloakName = store.get("name") || "My Drive - Google Drive";
-  const cloakIcon = store.get("icon") || "https://ssl.gstatic.com/docs/doclist/images/drive_2022q3_32dp.png";
-
-  newWindow.document.title = (window.laceTitle || addressBar.laceKeywords)(cloakName);
-
-  const link = newWindow.document.createElement("link");
-  link.rel = "icon";
-  link.href = absoluteUrl(encodeURI(cloakIcon));
-  newWindow.document.head.appendChild(link);
-
-  const newIframe = newWindow.document.createElement("iframe");
-  const style = newIframe.style;
-  style.position = "fixed";
-  style.top = style.bottom = style.left = style.right = 0;
-  style.border = style.outline = "none";
-  style.width = style.height = "100%";
-  newIframe.src = activeIframe.src;
-
-  newWindow.document.body.appendChild(newIframe);
-}
-
 function toggleDevTools() {
   const activeIframe = document.querySelector("#frame-container iframe.active");
   if (!activeIframe) {
@@ -297,20 +268,6 @@ function toggleDevTools() {
   iframeDocument.head.appendChild(script);
 }
 
-function toggleFullscreen() {
-  const activeIframe = document.querySelector("#frame-container iframe.active");
-  if (!activeIframe) {
-    console.error("No active iframe found");
-    return;
-  }
-
-  if (activeIframe.contentDocument.fullscreenElement) {
-    activeIframe.contentDocument.exitFullscreen();
-  } else {
-    activeIframe.contentDocument.documentElement.requestFullscreen();
-  }
-}
-
 function goHome() {
   window.location.href = addressBar.INTERNAL_PAGES.home.route;
 }
@@ -336,8 +293,6 @@ function goForward() {
 }
 
 window.addEventListener("load", () => {
-  navigator.serviceWorker.register("../sw.js", { scope: "/uv/" }).catch(err => console.error("[SW] registration failed:", err));
-
   const form = document.getElementById("search-form");
   const input = document.getElementById("input");
 
@@ -346,12 +301,23 @@ window.addEventListener("load", () => {
   if (form && input) {
     form.addEventListener("submit", async event => {
       event.preventDefault();
-      await navigateActiveTab(toTargetUrl(input.value));
+      if (isNewTabCommand(input.value)) await navigateActiveTabToNewTab();
+      else await navigateActiveTab(window.parseIncomingUrl(toTargetUrl(input.value)));
       input.blur();
     });
   }
 
   async function navigateFrame(frame, url) {
+    url = window.parseIncomingUrl(url);
+    const embedPage = localEmbedPageUrl(url);
+    if (embedPage) {
+      delete frame.dataset.blockedUrl;
+      frame.src = embedPage;
+      frame.dataset.tabUrl = embedPage;
+      if (frame.classList.contains("active")) addressBar.setAddress(embedPage);
+      return;
+    }
+    await window.__serviceWorkerReady;
     if (window.__settled) await window.__settled();
     const verdict = await window.blockPages.check(url);
     if (verdict) {
@@ -377,10 +343,41 @@ window.addEventListener("load", () => {
     await navigateFrame(activeIframe, url);
   }
 
+  function isNewTabCommand(raw) {
+    return addressBar.stripZeroWidth(String(raw)).trim().toUpperCase() === addressBar.INTERNAL_PAGES.home.displayUrl.toUpperCase();
+  }
+
+  function navigateFrameToNewTab(frame) {
+    const page = addressBar.INTERNAL_PAGES.home;
+    const url = new URL(page.route, window.location.origin).href;
+    delete frame.dataset.blockedUrl;
+    frame.src = url;
+    frame.dataset.tabUrl = url;
+    if (frame.classList.contains("active")) addressBar.setAddress(page.displayUrl);
+  }
+
+  async function navigateActiveTabToNewTab() {
+    const activeIframe = Array.from(document.getElementById("frame-container").querySelectorAll("iframe")).find(f => f.classList.contains("active"));
+    if (!activeIframe) {
+      console.error("No active iframe found");
+      return;
+    }
+    navigateFrameToNewTab(activeIframe);
+  }
+
   function toTargetUrl(raw) {
     const formValue = addressBar.stripZeroWidth(String(raw)).trim();
-    const engine = store.get("engine") || "https://search.brave.com/search?q=";
+    const engine = store.get("engine") || "https://www.google.com/search?q=";
     return isUrl(formValue) ? prependHttps(formValue) : `${engine}${formValue}`;
+  }
+
+  function localEmbedPageUrl(value) {
+    try {
+      const url = new URL(value, window.location.origin);
+      return url.origin === window.location.origin && url.pathname === "/embed.html" ? url.href : null;
+    } catch {
+      return null;
+    }
   }
 
   window.addEventListener("message", event => {
@@ -388,34 +385,68 @@ window.addEventListener("load", () => {
     if (event.origin !== location.origin || !data || data.type !== "interstellar:tabs-navigate") return;
     const frame = Array.from(document.querySelectorAll("#frame-container iframe")).find(f => f.contentWindow === event.source);
     if (!frame || !addressBar.stripZeroWidth(String(data.value ?? "")).trim()) return;
+    if (isNewTabCommand(data.value)) {
+      navigateFrameToNewTab(frame);
+      return;
+    }
+    const embedPage = localEmbedPageUrl(data.value);
+    if (embedPage) {
+      navigateFrame(frame, embedPage);
+      return;
+    }
     navigateFrame(frame, toTargetUrl(data.value));
   });
 });
 
 document.addEventListener("DOMContentLoaded", () => {
-  document.getElementById("fullscreen-button")?.addEventListener("click", toggleFullscreen);
   document.getElementById("home-page")?.addEventListener("click", goHome);
 
-  const tabToggleBtn = document.getElementById("tabs-button");
-  function syncToggleIcon() {
-    tabToggleBtn.title = document.body.classList.contains("tabs-collapsed") ? "Show tabs" : "Hide tabs";
+  const tabBar = document.getElementById("right-side-nav");
+  const hoverDevice = window.matchMedia("(hover: hover) and (pointer: fine)");
+  let tabBarHideTimer;
+  let pointerY = Number.POSITIVE_INFINITY;
+
+  function showTabBar() {
+    clearTimeout(tabBarHideTimer);
+    if (!document.body.classList.contains("tabs-vertical")) document.body.classList.remove("tabs-collapsed");
   }
+
+  function scheduleTabBarHide() {
+    if (!hoverDevice.matches || document.body.classList.contains("tabs-vertical")) {
+      clearTimeout(tabBarHideTimer);
+      document.body.classList.remove("tabs-collapsed");
+      return;
+    }
+    clearTimeout(tabBarHideTimer);
+    tabBarHideTimer = setTimeout(() => {
+      if (pointerY > 6 && !tabBar.matches(":hover") && !tabBar.matches(":focus-within")) document.body.classList.add("tabs-collapsed");
+    }, 300);
+  }
+
+  tabBar.addEventListener("pointerenter", showTabBar);
+  tabBar.addEventListener("pointerleave", scheduleTabBarHide);
+  tabBar.addEventListener("focusin", showTabBar);
+  tabBar.addEventListener("focusout", () => {
+    if (!tabBar.matches(":focus-within")) scheduleTabBarHide();
+  });
+  document.addEventListener("pointermove", event => {
+    pointerY = event.clientY;
+    if (pointerY <= 6) showTabBar();
+    else if (!tabBar.matches(":hover")) scheduleTabBarHide();
+  });
+
   function applyTabsLayout() {
     const vertical = window.store.get("tabsLayout") === "vertical";
     document.body.classList.toggle("tabs-vertical", vertical);
-    document.getElementById("layout-button").title = vertical ? "Use horizontal tabs" : "Use vertical tabs";
-    syncToggleIcon();
+    if (vertical || !hoverDevice.matches) {
+      clearTimeout(tabBarHideTimer);
+      document.body.classList.remove("tabs-collapsed");
+    } else {
+      scheduleTabBarHide();
+    }
   }
-  document.getElementById("layout-button")?.addEventListener("click", () => {
-    const next = window.store.get("tabsLayout") === "vertical" ? "horizontal" : "vertical";
-    window.store.set("tabsLayout", next);
-    applyTabsLayout();
-  });
-  tabToggleBtn?.addEventListener("click", () => {
-    document.body.classList.toggle("tabs-collapsed");
-    syncToggleIcon();
-  });
   applyTabsLayout();
+  hoverDevice.addEventListener("change", applyTabsLayout);
   window.addEventListener("storage", applyTabsLayout);
 
   const addTabButton = document.getElementById("add-tab");
@@ -442,6 +473,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function openInNewTab(destination) {
+    await window.__serviceWorkerReady;
     const verdict = await window.blockPages.check(destination);
     if (verdict) {
       createNewTab(window.blockPages.pageUrl(destination, verdict)).dataset.blockedUrl = destination;
@@ -537,13 +569,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     iframeContainer.appendChild(newIframe);
 
-    if (window.__settled) {
-      window.__settled().then(() => {
-        newIframe.src = src;
-      });
-    } else {
+    Promise.all([window.__serviceWorkerReady, window.__settled?.()]).then(() => {
       newIframe.src = src;
-    }
+    });
     tabCounter += 1;
     return newIframe;
   }

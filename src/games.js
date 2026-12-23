@@ -1,6 +1,6 @@
+import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import path from "node:path";
 import mime from "mime";
 
 // Game asset stores mirrored from GitHub. Requests to /gh-games/<n>/... are proxied to the
@@ -15,7 +15,7 @@ const noMimeExts = new Set([".unityweb"]);
 
 export const ghGamesProxies = () => ({ ...ghGamesBases });
 
-export function mountGhGames(app, bases = ghGamesBases) {
+export function mountGhGames(app, bases = ghGamesBases, { fetch: upstreamFetch = fetch, agent } = {}) {
   app.get("/gh-games/:path(*)", async (req, res, next) => {
     try {
       const reqPath = "/gh-games/" + req.params.path;
@@ -33,7 +33,7 @@ export function mountGhGames(app, bases = ghGamesBases) {
         upstreamHeaders["If-None-Match"] = req.headers["if-none-match"];
       }
 
-      const asset = await fetch(reqTarget, { headers: upstreamHeaders });
+      const asset = await upstreamFetch(reqTarget, { headers: upstreamHeaders, ...(agent && { agent }) });
 
       if (asset.status === 304) return res.sendStatus(304);
       if (!asset.ok || !asset.body) {
@@ -53,7 +53,7 @@ export function mountGhGames(app, bases = ghGamesBases) {
         ...(etag && { ETag: etag }),
         ...(lastModified && { "Last-Modified": lastModified }),
       });
-      await pipeline(Readable.fromWeb(asset.body), res);
+      await pipeline(asset.body instanceof Readable ? asset.body : Readable.fromWeb(asset.body), res);
     } catch (error) {
       if (error?.code !== "ERR_STREAM_PREMATURE_CLOSE") console.error("Error fetching asset:", error);
       if (res.headersSent) {
