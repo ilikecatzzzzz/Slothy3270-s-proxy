@@ -205,6 +205,7 @@ function isValidUrl(val = "") {
   // Full paths only, never concatenated: the build rewrites whole literals.
   const vendor = self.__deps || {};
 
+  const DEFAULT_WISP_URL = "wss://localhost:8080/wisp/";
   const BUILT_WISP = null;
 
   function unpackWisp(pieces, keyText) {
@@ -279,11 +280,28 @@ function isValidUrl(val = "") {
   }
 
   async function getWispUrl() {
+    const stored = localStorageWispUrl();
+    if (stored) return stored;
     const custom = customWispUrl();
     if (custom) return custom;
     if (BUILT_WISP) return pickBuiltWisp();
-    const protocol = location.protocol === "https:" ? "wss://" : "ws://";
-    return `${protocol}${location.host}/wisp/`;
+    return DEFAULT_WISP_URL;
+  }
+
+  function localStorageWispUrl() {
+    let value;
+    try {
+      value = localStorage.getItem("wisp_url")?.trim();
+    } catch (error) {
+      console.warn("[Wisp] Could not read localStorage wisp_url:", error);
+      return null;
+    }
+    if (!value) return null;
+    if (!/^wss?:\/\//i.test(value)) {
+      console.warn("[Wisp] Ignoring localStorage wisp_url without a ws:// or wss:// scheme.");
+      return null;
+    }
+    return value;
   }
 
   function filteredTransport(transportPath, blockAware = false) {
