@@ -1,0 +1,14 @@
+{
+  "name": "slothy-wisp-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "wrangler deploy --dry-run",
+    "deploy": "wrangler deploy",
+    "secret:put": "wrangler secret put WISP_AUTH_TOKEN"
+  },
+  "devDependencies": {
+    "wrangler": "^4.164.0"
+  }
+}

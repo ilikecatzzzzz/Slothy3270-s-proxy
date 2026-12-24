@@ -1,0 +1,33 @@
+[package]
+name = "slothy-wisp-worker"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+bytes = "1.10.1"
+flume = "0.11.1"
+futures-util = "0.3.31"
+send_wrapper = "0.6.0"
+sha2 = "0.10.9"
+subtle = "2.6.1"
+tokio = { version = "1.45.1", features = ["io-util"] }
+tokio-util = { version = "0.7.15", features = ["compat"] }
+url = "2.5.4"
+wisp-mux = { git = "https://github.com/MercuryWorkshop/epoxy-tls", rev = "4920b81f5e1817bf80815fb9fad713fab4f12d6b", features = ["wasm"] }
+worker = "0.5.0"
+
+[build-dependencies]
+# worker-macros 0.5 uses full Syn AST types but omits Syn's `full` feature.
+syn = { version = "2.0.119", features = ["full"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false
