@@ -1,0 +1,16 @@
+{
+  "name": "slothy-wisp-worker",
+  "type": "module",
+  "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
+  "files": [
+    "index_bg.wasm",
+    "index.js",
+    "index_bg.js"
+  ],
+  "main": "index.js",
+  "sideEffects": [
+    "./index.js",
+    "./snippets/*"
+  ]
+}

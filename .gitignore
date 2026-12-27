@@ -60,3 +60,9 @@ wireproxy*
 *.log
 .env
 wisp-worker/target/
+wisp-worker/target/
+wisp-worker/target/
+wisp-worker/target/
+
+wisp-worker/node_modules/
+wisp-worker/target/
