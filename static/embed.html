@@ -25,54 +25,35 @@
         text-align: center;
       }
     </style>
-    <script src="/assets/js/storage.js"></script>
-    <script src="/assets/js/main.js"></script>
   </head>
   <body>
-    <iframe id="player" title="YouTube video" style="position:fixed;inset:0;width:100%;height:100%;border:0" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
-    <p id="error" role="alert" hidden></p>
-    <script src="/assets/js/vendor.js"></script>
-    <script src="/assets/js/search.js"></script>
-    <script src="/assets/ultraviolet/uv.bundle.js"></script>
-    <script src="/assets/ultraviolet/uv.config.js"></script>
-    <script src="/assets/scramjet/scramjet.all.js"></script>
-    <script src="/assets/scramjet/scramjet.config.js"></script>
+    <iframe
+      id="player"
+      title="YouTube video"
+      style="position:fixed;inset:0;width:100%;height:100%;border:0"
+      allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+      allowfullscreen
+      referrerpolicy="strict-origin-when-cross-origin"
+    ></iframe>
     <script>
-      (async () => {
+      (() => {
         const player = document.getElementById("player");
-        const error = document.getElementById("error");
-        try {
-          const params = new URLSearchParams(location.search);
-          const videoId = params.get("v");
-          if (!videoId) throw new Error("A YouTube video ID is required.");
-
-          const videoUrl = new URL(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`);
-          for (const [key, value] of params) {
-            if (key !== "v" && !["autoplay", "rel", "origin", "enablejsapi"].includes(key)) videoUrl.searchParams.append(key, value);
-          }
-          videoUrl.searchParams.set("autoplay", "1");
-          videoUrl.searchParams.set("rel", "0");
-          videoUrl.searchParams.set("origin", "https://youtube.com");
-          videoUrl.searchParams.set("enablejsapi", "1");
-          videoUrl.hash = location.hash;
-
-          if (!(await window.__serviceWorkerReady)) throw new Error("The proxy Service Worker is unavailable.");
-          const proxy = window.store.get("proxy") ?? "sj";
-          let proxyUrl;
-          if (proxy === "sj") {
-            await window.__ready;
-            if (!window.__urls?.encodeUrl) throw new Error("Scramjet URL encoder is unavailable.");
-            proxyUrl = window.__urls.encodeUrl(videoUrl.href);
-          } else {
-            if (typeof __uv$config.encodeUrl !== "function") throw new Error("Ultraviolet URL encoder is unavailable.");
-            proxyUrl = `${__uv$config.prefix}${__uv$config.encodeUrl(videoUrl.href)}`;
-          }
-          player.src = proxyUrl;
-        } catch (reason) {
-          error.textContent = reason instanceof Error ? reason.message : String(reason);
-          error.hidden = false;
-          console.error("[Embed]", reason);
+        const params = new URLSearchParams(location.search);
+        const videoId = params.get("v");
+        if (!videoId || !/^[\w-]{11}$/.test(videoId)) {
+          document.body.textContent = "A valid YouTube video ID is required.";
+          return;
         }
+        const videoUrl = new URL("https://www.youtube-nocookie.com/embed/" + encodeURIComponent(videoId));
+        for (const [key, value] of params) {
+          if (key !== "v" && ["autoplay", "rel", "start", "end", "list", "index", "playsinline"].includes(key)) {
+            videoUrl.searchParams.set(key, value);
+          }
+        }
+        if (!videoUrl.searchParams.has("autoplay")) videoUrl.searchParams.set("autoplay", "1");
+        if (!videoUrl.searchParams.has("rel")) videoUrl.searchParams.set("rel", "0");
+        videoUrl.hash = location.hash;
+        player.src = videoUrl.href;
       })();
     </script>
   </body>
