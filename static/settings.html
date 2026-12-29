@@ -19,8 +19,8 @@
 
 <body>
   <div class="main">
-    <span id="settings-version" style="position:fixed;top:14px;right:16px;z-index:9999;color:rgba(255,255,255,.65);font:12px sans-serif;letter-spacing:.04em;pointer-events:none;">Version {{VERSION}}</span>
-    <div class="settings-shell">
+    <div class="settings-shell" style="position:relative;">
+      <span id="settings-version" style="position:absolute;top:8px;right:16px;z-index:10000;color:var(--text);background:var(--surface-card);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font:12px sans-serif;letter-spacing:.04em;pointer-events:none;">Version {{VERSION}}</span>
       <div class="settings-content">
         <section class="settings-card settings-group">
           <h2 class="settings-group-title">Customization</h2>
