@@ -273,4 +273,14 @@ document.getElementById("new-tab-button").addEventListener("click", () => {
   const heading = document.querySelector("h1.title");
   if (!heading) return;
   heading.textContent = "Slothy3270's proxy";
+  const versionLabel = document.getElementById("home-version");
+  if (versionLabel) {
+    fetch("/settings", { cache: "no-store" })
+      .then(response => response.ok ? response.text() : Promise.reject())
+      .then(html => {
+        const match = html.match(/<span id="settings-version"[^>]*>\s*(Version[^<]*)<\/span>/i);
+        if (match) versionLabel.textContent = match[1].trim();
+      })
+      .catch(() => {});
+  }
 })();
