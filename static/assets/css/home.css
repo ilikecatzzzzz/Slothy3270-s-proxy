@@ -276,3 +276,21 @@ input:focus {
    position: relative;
    min-height: 100vh;
 }
+
+
+#home-version {
+   display: block;
+   margin-top: 26vh;
+   margin-bottom: -29vh;
+   color: rgba(255, 255, 255, 0.72);
+   font: 12px sans-serif;
+   letter-spacing: 0.05em;
+   text-align: center;
+}
+
+@media (orientation: portrait) {
+   #home-version {
+      margin-top: 18vh;
+      margin-bottom: -20vh;
+   }
+}
