@@ -279,21 +279,26 @@ input:focus {
 
 
 #home-version {
-   position: absolute;
-   top: calc(30vh - 18px);
-   left: 0;
+   display: block;
    width: 100%;
-   margin: 0;
+   margin: 30vh 0 4px;
    color: rgba(255, 255, 255, 0.72);
    font: 12px / 14px sans-serif;
    letter-spacing: 0.05em;
    text-align: center;
    pointer-events: none;
-   z-index: 1;
+}
+
+.title {
+   margin-top: 0;
 }
 
 @media (orientation: portrait) {
    #home-version {
-      top: calc(30vh - 10vw - 18px);
+      margin-top: 30vh;
+   }
+
+   .title {
+      top: 0;
    }
 }
