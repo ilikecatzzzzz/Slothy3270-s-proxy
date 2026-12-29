@@ -19,6 +19,7 @@
 
 <body>
   <div class="main">
+    <span id="settings-version" style="position:fixed;top:14px;right:16px;z-index:9999;color:rgba(255,255,255,.65);font:12px sans-serif;letter-spacing:.04em;pointer-events:none;">Version {{VERSION}}</span>
     <div class="settings-shell">
       <div class="settings-content">
         <section class="settings-card settings-group">
@@ -347,8 +348,6 @@
               </div>
             </div>
             <div class="settings-item settings-item-plain">
-                <h3>Version</h3>
-                <p>Version: <span id="app-version">{{VERSION}}</span></p>
                 <p>Last Updated: <span id="last-updated">{{LAST_UPDATED}}</span></p>
             </div>
         </section>
